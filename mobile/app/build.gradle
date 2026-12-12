@@ -1,0 +1,48 @@
+plugins {
+    id "com.android.application" version "8.8.2"
+    id "com.chaquo.python" version "17.2.0"
+}
+
+android {
+    namespace "org.bookgate.mobile"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "org.bookgate.mobile"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0"
+        ndk { abiFilters "arm64-v8a", "x86_64" }
+    }
+
+    buildFeatures { buildConfig true }
+    buildTypes {
+        debug {
+            buildConfigField "boolean", "LOCAL_TEST_ENGINE",
+                    providers.gradleProperty("bookgateLocalEngine").getOrElse("false") == "true" ? "true" : "false"
+        }
+        release { buildConfigField "boolean", "LOCAL_TEST_ENGINE", "false" }
+    }
+
+    sourceSets.main.python.srcDir layout.buildDirectory.dir("shared-python")
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.13"
+        pyc { src = false; pip = false; stdlib = false }
+    }
+}
+
+def sharedPython = tasks.register("syncSharedPython", Sync) {
+    from(rootProject.file("../bookgate")) {
+        include "__init__.py", "audit.py", "digest.py", "engines.py", "epub.py",
+                "extract.py", "gates.py", "mindmap.py", "providers.py", "translate.py", "voice.py"
+        into "bookgate"
+    }
+    into layout.buildDirectory.dir("shared-python")
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("PythonSources") }.configureEach {
+    dependsOn sharedPython
+}

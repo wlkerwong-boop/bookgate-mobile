@@ -1,0 +1,7 @@
+E                   FileNotFoundError: [Errno 2] No such file or directory: '/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/samples/aesop-smoke.epub'
+
+../../.local/share/uv/python/cpython-3.13.13-macos-aarch64-none/lib/python3.13/zipfile/__init__.py:1383: FileNotFoundError
+=========================== short test summary info ============================
+FAILED tests/test_wizard.py::test_extract_book_normalizes_epub - FileNotFound...
+1 failed, 117 passed, 2 subtests passed in 0.62s
+<sys>:0: DeprecationWarning: builtin type swigvarlink has no __module__ attribute

@@ -1,0 +1,2 @@
+01f166b2ea1c54357584c01319b63b2cde9eb7df671467db04207c9048b39e77  evidence/bookgate-0.1.0-debug.apk
+e2f88fa023a5caa2ccf06515c52ba4bb3f38059b8e8d957cf10b96c7415ef945  evidence/bookgate-0.1.0-emulator-test.apk
