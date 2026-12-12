@@ -1,0 +1,9 @@
+{
+  "controlled": true,
+  "file": "bookgate-样例-中译英-孙子兵法节选.txt",
+  "nodes": 3,
+  "offlineReload": true,
+  "publicUrl": "https://wlkerwong-boop.github.io/bookgate-mobile/",
+  "status": "导图已按 2 个章节在本机画好（合图跟随缩放，可横向滑动）。",
+  "svg": true
+}

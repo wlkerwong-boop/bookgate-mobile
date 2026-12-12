@@ -1,0 +1,5 @@
+repo_http=200
+pwa_http=200
+manifest_http=200
+translate_http=200
+apk_http=200
