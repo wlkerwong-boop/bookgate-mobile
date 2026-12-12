@@ -1,0 +1,18 @@
+:root{color-scheme:light;font:16px/1.6 "PingFang SC","Helvetica Neue",sans-serif;color:#1c3631;background:#f8f6ef;--green:#173d39;--line:#cdd2c7}
+*{box-sizing:border-box}body{margin:0}header{background:var(--green);color:#fff9e7;padding:env(safe-area-inset-top) 0 0}
+header div,main{max-width:46rem;margin:auto;padding:1rem clamp(1rem,5vw,2.5rem)}header div{display:flex;justify-content:space-between;align-items:center}
+.brand{font:600 1.55rem Georgia,serif;letter-spacing:-.04em}#offline,small{font-size:.84rem}main{padding-bottom:4rem}
+h1,h2,h3{line-height:1.3;overflow-wrap:anywhere}h1{font:600 clamp(2rem,8vw,3rem)/1.3 "Songti SC",serif;margin:1.25rem 0 .45rem}
+h2{font-size:1.4rem}h3{font-size:1.08rem}p{margin:.55rem 0 1rem}button,select,input,textarea{font:inherit}button,select{cursor:pointer}
+button,select,textarea{border:1px solid var(--line);background:#fffdf7;border-radius:.45rem;padding:.5rem .8rem;color:inherit}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #c97b39}.tools{display:flex;gap:.3rem;margin:1.35rem 0 1rem}.tools button{flex:1}
+button[aria-pressed=true],.primary{background:var(--green);color:white;border-color:var(--green)}.import{display:grid;gap:.45rem;border-block:1px solid var(--line);padding:1rem 0}
+.import label,label{font-weight:650}.import input{width:100%;font-size:.92rem}.import input::file-selector-button{padding:.45rem .7rem;border-radius:.35rem;border:1px solid var(--line);background:#ede9da;margin-right:.65rem}
+small,#status,.install{color:#53625a}#status{font-size:.92rem}.install{margin-top:2rem;border-top:1px solid var(--line);padding-top:.8rem}.install summary{cursor:pointer}
+textarea,select{display:block;width:100%;margin:.4rem 0 .7rem}pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.chapter{border-bottom:1px solid var(--line);padding:.65rem 0}.chapter summary{cursor:pointer}.chapter p{white-space:pre-wrap;overflow-wrap:anywhere}
+.map-scroll{overflow:auto;max-height:60vh;border:1px solid var(--line);padding:1rem;border-radius:.6rem;background:#fffdf7}
+.tree{display:flex;align-items:center;width:max-content;font-size:calc(1rem * var(--zoom,1));line-height:1.4;padding:.3em}
+.root,.leaves button{max-width:15em;padding:.55em .75em;overflow-wrap:anywhere;border-radius:.4em}.root{background:var(--green);color:white}.leaves{list-style:none;padding:0;margin:0 0 0 1em}
+.leaves li{position:relative;padding:.3em 0 .3em 1em;border-left:2px solid #87a198}.leaves li:before,.root:after{content:"";width:1em;border-top:2px solid #87a198;position:absolute;top:50%;left:0}.root{position:relative}.root:after{left:100%}
+.leaves button{font-size:1em;text-align:start}.zoom{display:flex;gap:.5rem;margin-bottom:.7rem}summary,button,label{touch-action:manipulation}
