@@ -1,5 +1,5 @@
 /* Bookgate 随身读书 · 交互层
- * 章节 / 笔记 / 导图 三个视图，全部在本机完成。
+ * 章节 / 笔记 / 导图在本机完成；短段翻译直连用户选择的模型接口。
  */
 (function () {
   'use strict';
@@ -23,6 +23,7 @@
     resultEl.innerHTML = '';
     if (view === 'chapters') renderChapters();
     if (view === 'notes') renderNotes();
+    if (view === 'translate') renderTranslate();
     if (view === 'map') renderMap();
   }
 
@@ -67,6 +68,71 @@
       btn.textContent = '下载笔记（.md）';
       btn.addEventListener('click', () => download(`${book.name.replace(/\.[^.]+$/, '')}-读书笔记.md`, md));
       out.after(btn);
+    });
+  }
+
+  function renderTranslate() {
+    const wrap = document.createElement('div');
+    wrap.className = 'translate-form';
+    wrap.innerHTML = `
+      <label for="direction">翻译方向</label>
+      <select id="direction"><option value="en2zh">英文 → 中文</option><option value="zh2en">中文 → 英文</option></select>
+      <button id="loadFirst" type="button">带入首个正文段落</button>
+      <label for="source">原文（最多 5,500 字符、40 段、1,800 词）</label>
+      <textarea id="source" rows="8"></textarea>
+      <label for="terms">术语表（选填，每行「原词=固定译法」）</label>
+      <textarea id="terms" rows="2"></textarea>
+      <details class="model-settings"><summary>模型设置 · 翻译需要联网</summary>
+        <label for="baseUrl">OpenAI 兼容接口</label>
+        <input id="baseUrl" value="https://api.deepseek.com/v1" inputmode="url" autocomplete="off">
+        <label for="model">模型</label>
+        <input id="model" value="deepseek-chat" autocomplete="off">
+        <label for="apiKey">API key（本机 Ollama 可留空）</label>
+        <input id="apiKey" type="password" autocomplete="off">
+        <small>Key 只保留在当前页面内存，不写入存储、不进入日志。默认直连 DeepSeek；本机验收可填 http://127.0.0.1:11434/v1 和 qwen2.5:1.5b。</small>
+      </details>
+      <button class="primary" id="runTranslation">翻译并过机械闸门</button>
+      <pre id="translationOut" hidden></pre>`;
+    resultEl.appendChild(wrap);
+
+    $('#loadFirst').addEventListener('click', () => {
+      const blocks = book.chapters.flatMap((ch) => ch.blocks);
+      const at = blocks.length > 1 && blocks[0].length < 80 && !/[。！？.!?，,]/.test(blocks[0]) ? 1 : 0;
+      $('#source').value = (blocks[at] || '').slice(0, 5500);
+      setStatus('已带入首个正文段落；请确认方向后翻译。');
+    });
+
+    $('#runTranslation').addEventListener('click', async () => {
+      const button = $('#runTranslation');
+      button.disabled = true;
+      $('#translationOut').hidden = true;
+      resultEl.querySelectorAll('.translation-actions').forEach((el) => el.remove());
+      setStatus('正在请求模型并检查译文，原文只发往你填写的模型接口…');
+      try {
+        const result = await window.BookgateTranslate.run({
+          source: $('#source').value,
+          direction: $('#direction').value,
+          terms: $('#terms').value,
+          baseUrl: $('#baseUrl').value,
+          model: $('#model').value,
+          key: $('#apiKey').value,
+        });
+        const out = $('#translationOut');
+        out.hidden = false;
+        out.textContent = result.text;
+        setStatus(`译文已通过机械闸门（${result.paragraphs} 段）。`);
+        const actions = document.createElement('div');
+        actions.className = 'translation-actions';
+        const btn = document.createElement('button');
+        btn.textContent = '下载译文（.md）';
+        btn.addEventListener('click', () => download(`${book.name.replace(/\.[^.]+$/, '')}-译文.md`, result.text));
+        actions.appendChild(btn);
+        out.after(actions);
+      } catch (e) {
+        setStatus(e.message || String(e));
+      } finally {
+        button.disabled = false;
+      }
     });
   }
 

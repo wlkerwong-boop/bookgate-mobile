@@ -1,0 +1,8 @@
+{
+  "direction": "zh2en",
+  "model": "qwen2.5:1.5b",
+  "sample": "pdf",
+  "source": "把力气留给清楚的任务，给重要回应留出时间。",
+  "status": "译文已通过机械闸门（1 段）。",
+  "translation": "Focus your energy on clear tasks and allocate time for important responses."
+}

@@ -6,14 +6,14 @@
 <meta name="apple-mobile-web-app-title" content="Bookgate">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/book-180.png">
 <link rel="stylesheet" href="./reader.css"><title>Bookgate · 随身读书</title>
-<script src="./vendor/jszip.min.js" defer></script><script src="./extract.js" defer></script><script src="./reader.js" defer></script>
+<script src="./vendor/jszip.min.js" defer></script><script src="./extract.js" defer></script><script src="./translate.js" defer></script><script src="./reader.js" defer></script>
 </head>
 <body><header><div><span class="brand">Bookgate</span><span id="offline" role="status">随身读书</span></div></header>
 <main>
 <h1>随身读书</h1>
-<p>从本机选一本书，提取章节、整理笔记，或展开全书导图。</p>
+<p>从本机选一本书，提取章节、整理笔记、短段翻译，或展开全书导图。</p>
 <div class="tools" role="group" aria-label="阅读工具">
-<button data-view="chapters" aria-pressed="true">章节</button><button data-view="notes" aria-pressed="false">笔记</button><button data-view="map" aria-pressed="false">导图</button>
+<button data-view="chapters" aria-pressed="true">章节</button><button data-view="notes" aria-pressed="false">笔记</button><button data-view="translate" aria-pressed="false">翻译</button><button data-view="map" aria-pressed="false">导图</button>
 </div>
 <section class="import"><label for="file">选择电子书</label><input id="file" type="file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain"><small>EPUB · 文字 PDF · TXT，最多 32 MiB</small></section>
 <p id="status" role="status" aria-live="polite">文件仅在本机读取。</p>

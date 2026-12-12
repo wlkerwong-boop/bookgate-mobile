@@ -1,0 +1,44 @@
+../Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/extract.py:477: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmphtwsxidb/src/00.txt' mode='w' encoding='UTF-8'>
+  open(os.path.join(outdir, fn), "w").write("\n\n".join(blocks))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/extract.py:477: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmphtwsxidb/src/01.txt' mode='w' encoding='UTF-8'>
+  open(os.path.join(outdir, fn), "w").write("\n\n".join(blocks))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/extract.py:480: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmphtwsxidb/book.json' mode='w' encoding='UTF-8'>
+  json.dump(index, open(os.path.join(os.path.dirname(outdir), "book.json"), "w"), ensure_ascii=False, indent=1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.../Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/extract.py:477: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmptyyeayd_/src/00.txt' mode='w' encoding='UTF-8'>
+  open(os.path.join(outdir, fn), "w").write("\n\n".join(blocks))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/extract.py:477: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmptyyeayd_/src/01.txt' mode='w' encoding='UTF-8'>
+  open(os.path.join(outdir, fn), "w").write("\n\n".join(blocks))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/extract.py:480: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmptyyeayd_/book.json' mode='w' encoding='UTF-8'>
+  json.dump(index, open(os.path.join(os.path.dirname(outdir), "book.json"), "w"), ensure_ascii=False, indent=1)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/digest.py:163: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmptyyeayd_/book.json' mode='r' encoding='UTF-8'>
+  book = json.load(open(os.path.join(root, "book.json")))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/digest.py:170: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmptyyeayd_/src/00.txt' mode='r' encoding='utf-8'>
+  text = open(src, encoding="utf-8", errors="replace").read().strip() if os.path.isfile(src) else ""
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/digest.py:181: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmptyyeayd_/notes-59d261df-582d-4fbd-b6d1-607098ed49cd/加工任务/00-Reading questions.md' mode='w' encoding='utf-8'>
+  open(path, "w", encoding="utf-8").write(PROMPT_PLAIN.format(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/digest.py:170: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmptyyeayd_/src/01.txt' mode='r' encoding='utf-8'>
+  text = open(src, encoding="utf-8", errors="replace").read().strip() if os.path.isfile(src) else ""
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/digest.py:181: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmptyyeayd_/notes-59d261df-582d-4fbd-b6d1-607098ed49cd/加工任务/01-The open library.md' mode='w' encoding='utf-8'>
+  open(path, "w", encoding="utf-8").write(PROMPT_PLAIN.format(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/digest.py:188: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmptyyeayd_/notes-59d261df-582d-4fbd-b6d1-607098ed49cd/导图大纲.md' mode='w' encoding='utf-8'>
+  open(map_path, "w", encoding="utf-8").write(MAP_PROMPT.format(title=title, frames=frames))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/digest.py:194: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/tmptyyeayd_/notes-59d261df-582d-4fbd-b6d1-607098ed49cd/library-读书笔记.md' mode='w' encoding='utf-8'>
+  open(note, "w", encoding="utf-8").write(SKELETON.format(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.
+----------------------------------------------------------------------
+Ran 6 tests in 0.024s
+
+OK

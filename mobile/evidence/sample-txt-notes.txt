@@ -1,0 +1,6 @@
+{
+  "characters": 471,
+  "project": true,
+  "status": "笔记已按「提取 → 连接 → 转化」三段生成，在本机，可复制或下载。",
+  "threeStages": true
+}

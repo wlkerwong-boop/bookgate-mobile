@@ -1,0 +1,8 @@
+{
+  "chapters": 2,
+  "file": "bookgate-样例-中译英-孙子兵法节选.txt",
+  "paragraphs": 25,
+  "size": 6506,
+  "status": "已抽出 2 节、25 段（TXT）。文件没有离开本机。",
+  "title": "bookgate-样例-中译英-孙子兵法节选.txt"
+}

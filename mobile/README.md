@@ -29,6 +29,18 @@ python3 mobile/tests/fixture.py mobile/evidence/Library-notes.epub
 python3 mobile/tests/fixture.py mobile/evidence/Library-notes-ZH.epub zh
 ```
 
+## iOS / 通用 PWA
+
+公开入口：https://wlkerwong-boop.github.io/bookgate-mobile/ 。首次用 Safari 联网打开，等显示「离线可用」，再从分享菜单选「添加到主屏幕」。EPUB、文字 PDF、TXT 的抽章、笔记和 SVG 导图在本机完成；Service Worker 缓存应用壳，不缓存用户选入的书。
+
+短段翻译支持英译中和中译英，默认由浏览器直连 DeepSeek。API key 只保留在当前页面内存，不写入 localStorage。也可填写 OpenAI 兼容的本机 Ollama 接口，例如 `http://127.0.0.1:11434/v1` 和 `qwen2.5:1.5b`；模型翻译需要联网或本机服务，未通过机械闸门的输出不会显示为成功。
+
+本地运行：
+
+```sh
+python3 -m http.server 8765 --directory mobile/ios-pwa
+```
+
 ## 实现边界
 
 设备端沿用桌面版 EPUB 抽章、笔记任务模板、双向翻译规则与机械闸门、横向 SVG。单次翻译最多 5,500 字符、40 段、1,800 词。文风改写后的机械和语义守门属于桌面版重写阶段，本轮到初译过闸为止。整本翻译、出书、后台断点续跑和 PNG 导出在首版范围之外。Android Keystore 加密的凭据和所有导入资料走应用私有存储，禁用应用备份。

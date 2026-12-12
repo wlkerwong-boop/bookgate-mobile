@@ -1,0 +1,8 @@
+{
+  "direction": "en2zh",
+  "model": "qwen2.5:1.5b",
+  "sample": "epub",
+  "source": "War is a way of deception. Therefore, when able, display inability; when employing, display non-employment; when near, display far; when far, display near.",
+  "status": "译文已通过机械闸门（1 段）。",
+  "translation": "战争是一种欺骗的方式。因此，当可能时，展示无能；当使用时，显示不使用；当接近时，显示遥远；当遥远时，显示接近。"
+}

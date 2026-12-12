@@ -1,0 +1,6 @@
+{
+  "attempt": 2,
+  "sample": "epub",
+  "status": "译文未过机械闸门：整段数字缺失 1 段",
+  "success": false
+}

@@ -1,0 +1,6 @@
+{
+  "attempt": 1,
+  "sample": "epub",
+  "status": "译文未过机械闸门：字数比 0.00；段落过短 1 段（疑似截断）",
+  "success": false
+}

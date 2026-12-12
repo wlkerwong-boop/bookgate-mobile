@@ -1,0 +1,10 @@
+{
+  "assets": 13,
+  "controlled": true,
+  "extract": "object",
+  "hasTranslationView": true,
+  "serverStopped": true,
+  "title": "Bookgate · 随身读书",
+  "translate": "object",
+  "url": "http://127.0.0.1:8765/"
+}

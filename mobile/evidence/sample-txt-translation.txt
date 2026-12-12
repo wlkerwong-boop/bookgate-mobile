@@ -1,0 +1,8 @@
+{
+  "direction": "zh2en",
+  "model": "qwen2.5:1.5b",
+  "sample": "txt",
+  "source": "孫子曰：兵者，國之大事，死生之地，存亡之道，不可不察也。",
+  "status": "译文已通过机械闸门（1 段）。",
+  "translation": "The general says: War is of great importance, a matter of life and death, survival or destruction, and cannot be overlooked."
+}

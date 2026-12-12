@@ -1,0 +1,8 @@
+{
+  "chapters": 14,
+  "file": "bookgate-样例-中译英-The-Art-of-War-en.epub",
+  "paragraphs": 105,
+  "size": 40313,
+  "status": "已抽出 14 节、105 段（EPUB）。文件没有离开本机。",
+  "title": "bookgate-样例-中译英-The-Art-of-War-en.epub"
+}

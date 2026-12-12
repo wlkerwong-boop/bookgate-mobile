@@ -1,0 +1,5 @@
+{"case": 1, "direction": "en2zh", "python": [], "javascript": [], "same": true}
+{"case": 2, "direction": "en2zh", "python": ["整段数字缺失 1 段"], "javascript": ["整段数字缺失 1 段"], "same": true}
+{"case": 3, "direction": "zh2en", "python": [], "javascript": [], "same": true}
+{"case": 4, "direction": "zh2en", "python": ["段数 1≠2"], "javascript": ["段数 1≠2"], "same": true}
+PARITY=PASS cases=4

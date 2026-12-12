@@ -1,0 +1,105 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.9.6, pytest-8.4.2, pluggy-1.6.0
+rootdir: /Users/guangmingxishe/Projects/wt-bookgate-mobile-1212
+configfile: pyproject.toml
+plugins: anyio-4.12.1, Faker-37.12.0
+collected 118 items
+
+mobile/tests/test_mobile.py ......                                       [  5%]
+tests/test_bilingual.py ........                                         [ 11%]
+tests/test_digest.py .....                                               [ 16%]
+tests/test_duel.py ...                                                   [ 18%]
+tests/test_gates.py ...............                                      [ 31%]
+tests/test_installer.py ...                                              [ 33%]
+tests/test_mindmap.py .........                                          [ 41%]
+tests/test_notes.py ...                                                  [ 44%]
+tests/test_pdf_hard.py ...........                                       [ 53%]
+tests/test_pdfx.py ......                                                [ 58%]
+tests/test_providers.py ......                                           [ 63%]
+tests/test_terms_report.py .....                                         [ 67%]
+tests/test_text_source.py ......                                         [ 72%]
+tests/test_translate.py .....                                            [ 77%]
+tests/test_wizard.py .....F......                                        [ 87%]
+tests/test_zh2en.py ...............                                      [100%]
+
+=================================== FAILURES ===================================
+______________________ test_extract_book_normalizes_epub _______________________
+
+tmp_path = PosixPath('/private/var/folders/ht/d5fjqzw940q7d7n4yrtphmfm0000gn/T/pytest-of-guangmingxishe/pytest-199/test_extract_book_normalizes_e0')
+
+    def test_extract_book_normalizes_epub(tmp_path):
+        class A:
+            ocr = False
+            pages = ""
+    
+        sample = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                              "samples", "aesop-smoke.epub")
+>       info = wizard.extract_book(sample, str(tmp_path / "work"), A())
+
+tests/test_wizard.py:68: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+bookgate/wizard.py:339: in extract_book
+    info = _extract_any(path, root, args)
+bookgate/wizard.py:369: in _extract_any
+    info = extract.write_book(path, chapters=extract.load(path),
+bookgate/extract.py:421: in load
+    return epub_chapters(path)
+bookgate/extract.py:82: in epub_chapters
+    z = zipfile.ZipFile(path)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <zipfile.ZipFile [closed]>
+file = '/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/samples/aesop-smoke.epub'
+mode = 'r', compression = 0, allowZip64 = True, compresslevel = None
+
+    def __init__(self, file, mode="r", compression=ZIP_STORED, allowZip64=True,
+                 compresslevel=None, *, strict_timestamps=True):
+        """Open the ZIP file with mode read 'r', write 'w', exclusive create 'x',
+        or append 'a'."""
+        if mode not in ('r', 'w', 'x', 'a'):
+            raise ValueError("ZipFile requires mode 'r', 'w', 'x', or 'a'")
+    
+        _check_compression(compression)
+    
+        self._allowZip64 = allowZip64
+        self._didModify = False
+        self.debug = 0  # Level of printing: 0 through 3
+        self.NameToInfo = {}    # Find file info given name
+        self.filelist = []      # List of ZipInfo instances for archive
+        self.compression = compression  # Method of compression
+        self.compresslevel = compresslevel
+        self.mode = mode
+        self.pwd = None
+        self._comment = b''
+        self._strict_timestamps = strict_timestamps
+    
+        # Check if we were passed a file-like object
+        if isinstance(file, os.PathLike):
+            file = os.fspath(file)
+        if isinstance(file, str):
+            # No, it's a filename
+            self._filePassed = 0
+            self.filename = file
+            modeDict = {'r' : 'rb', 'w': 'w+b', 'x': 'x+b', 'a' : 'r+b',
+                        'r+b': 'w+b', 'w+b': 'wb', 'x+b': 'xb'}
+            filemode = modeDict[mode]
+            while True:
+                try:
+>                   self.fp = io.open(file, filemode)
+E                   FileNotFoundError: [Errno 2] No such file or directory: '/Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/samples/aesop-smoke.epub'
+
+/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/zipfile.py:1239: FileNotFoundError
+=============================== warnings summary ===============================
+tests/test_wizard.py:26
+  /Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/tests/test_wizard.py:26: DeprecationWarning: invalid escape sequence \|
+    """Windows 不允许 <>:"/\|?* 和结尾的点：书名带这些符号时不能在建目录时炸掉。"""
+
+bookgate/wizard.py:73
+  /Users/guangmingxishe/Projects/wt-bookgate-mobile-1212/bookgate/wizard.py:73: DeprecationWarning: invalid escape sequence \|
+    """书名 → 文件夹名。Windows 不允许 <>:"/\|?* 和结尾的点/空格，这里一并处理。"""
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_wizard.py::test_extract_book_normalizes_epub - FileNotFound...
+================== 1 failed, 117 passed, 2 warnings in 1.08s ===================
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
