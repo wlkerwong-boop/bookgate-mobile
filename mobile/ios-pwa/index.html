@@ -1,22 +1,38 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
+<!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#173d39"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Bookgate">
-<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/book-180.png">
-<link rel="stylesheet" href="./reader.css"><title>Bookgate · 随身读书</title>
-<script src="./vendor/jszip.min.js" defer></script><script src="./extract.js" defer></script><script src="./translate.js" defer></script><script src="./induction.js" defer></script><script src="./reader.js" defer></script>
-</head>
-<body><header><div><span class="brand">Bookgate</span><span id="offline" role="status">随身读书</span></div></header>
+<meta name="theme-color" content="#173d39">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://api.deepseek.com; img-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>随身读书</title><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/book-180.png">
+<link rel="stylesheet" href="./reader.css"><link rel="stylesheet" href="./study.css">
+<script src="./vendor/jszip.min.js" defer></script><script src="./extract.js" defer></script><script src="./translate.js" defer></script><script src="./study.js" defer></script><script src="./reader.js" defer></script>
+</head><body>
+<header><div><span class="brand">随身读书</span><small id="net">本机阅读</small></div></header>
 <main>
-<h1>随身读书</h1>
-<p>从本机选一本书，提取章节、整理笔记、短段翻译，或展开全书导图。</p>
-<div class="tools" role="group" aria-label="阅读工具">
-<button data-view="chapters" aria-pressed="true">章节</button><button data-view="notes" aria-pressed="false">笔记</button><button data-view="translate" aria-pressed="false">翻译</button><button data-view="map" aria-pressed="false">导图</button>
-</div>
-<section class="import"><label for="file">选择电子书</label><input id="file" type="file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain"><small>EPUB · 文字 PDF · TXT，最多 32 MiB</small></section>
-<p id="status" role="status" aria-live="polite">文件仅在本机读取。</p>
-<section id="book" hidden><h2 id="title"></h2><div id="result"></div></section>
-<details class="install"><summary>在 iPhone 主屏幕使用</summary><p>在 Safari 打开此页，点分享，再选「添加到主屏幕」。第一次联网打开后，等右上角显示「离线可用」。下次可离线打开，再选本机文件。</p></details>
+<nav id="tabs"><button data-tab="find">找书</button><button data-tab="read">阅读</button><button data-tab="notes">笔记</button><button data-tab="map">导图</button><button data-tab="trans">翻译</button></nav>
+<section id="find">
+<h1>从哪里找书？</h1>
+<p>点书站，用书名或作者搜索。下载公版或已获授权的文件，再回来导入。受保护的书和扫描件暂不支持。</p>
+<div id="sites"></div>
+<p>找不到就联系普光，请附书名、作者和语言。</p>
+</section>
+<div class="bar"><button id="pick" class="primary">导入本机书籍</button><input id="file" type="file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain" hidden>
+<span id="title">电子书、文字版文档或纯文本</span></div>
+<details id="config"><summary>模型密钥与费用说明</summary>
+<p>阅读免费。生成笔记、导图或翻译时，文字及项目会发往深度求索并计费。密钥不写入笔记。</p>
+<input id="key" type="password" autocomplete="off" placeholder="填写自己的模型密钥" aria-label="模型密钥">
+<button id="saveKey" hidden>加密保存到本机</button><button id="clearKey">清除密钥</button>
+<small>按闪速模型高峰单价估算，单位为分。非高峰通常减半，以服务商账单为准。会话累计至本页关闭。</small></details>
+<section id="work" hidden><small>生成时会把正文和项目发给深度求索，按用量计费。请勿填写隐私。</small><label for="project">我正在做的项目</label>
+<input id="project" maxlength="100" placeholder="例如：周六组织一次亲子共读">
+<div class="bar"><button class="primary" id="start">生成笔记和导图</button><button id="pause" hidden>暂停</button></div>
+<progress id="meter" value="0" max="1" hidden></progress><div id="clock"></div></section>
+<details id="cost"><summary id="last">尚未调用模型 · 本次会话 0 分</summary><div id="ledger"></div></details>
+<div id="status" role="status" aria-live="polite"></div>
+<section id="read" hidden><h2>逐章阅读</h2><p>展开章节读原文。转到笔记页，填写项目后再开始归纳。</p><div id="chapters"></div></section>
+<section id="notes" hidden><h2>读书笔记</h2><p>先核对原句，再看它与项目的关系，最后选一件事本周实践。</p><article id="paper"></article></section>
+<section id="map" hidden><h2>全书导图</h2><p>按主题展开，点原句看所在段落。下方连线说明各主题怎样推进。</p><div id="graph"></div></section>
+<section id="trans" hidden><h2>短段翻译</h2><p>选择方向，贴入短文。通过数字、段落与术语核验后显示译文。</p>
+<select id="dir"><option value="en2zh">英文译中文</option><option value="zh2en">中文译英文</option></select><textarea id="source" rows="5" placeholder="输入原文"></textarea><textarea id="terms" placeholder="术语表，每行一组，原词=译词"></textarea><button id="translate" class="primary">开始翻译</button><pre id="target"></pre></section>
+<dialog id="dialog"><form method="dialog"><button>关闭</button></form><p id="passage"></p></dialog>
+<footer>随身读书 · 0.1.2　<span id="tip">苹果手机请用浏览器分享菜单添加到主屏幕。</span></footer>
 </main></body></html>

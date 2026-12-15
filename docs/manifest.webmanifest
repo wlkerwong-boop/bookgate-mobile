@@ -1,8 +1,8 @@
 {
   "id": "./",
   "lang": "zh-CN",
-  "name": "Bookgate 随身读书",
-  "short_name": "Bookgate",
+  "name": "随身读书",
+  "short_name": "随身读书",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

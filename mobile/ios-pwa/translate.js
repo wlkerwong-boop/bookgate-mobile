@@ -258,37 +258,7 @@
   }
 
   async function complete(baseUrl, key, model, prompt) {
-    let url;
-    try {
-      url = new URL(baseUrl);
-    } catch {
-      throw new Error('模型接口地址无效。');
-    }
-    if (url.protocol !== 'https:' && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) {
-      throw new Error('模型接口须用 HTTPS；HTTP 只允许本机回环地址。');
-    }
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 180000);
-    try {
-      const response = await fetch(url.href.replace(/\/+$/, '') + '/chat/completions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
-        body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], temperature: 0, stream: false }),
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error(`模型服务请求失败（HTTP ${response.status}）。`);
-      const data = await response.json();
-      const text = data.choices?.[0]?.message?.content;
-      if (typeof text !== 'string') throw new Error('模型服务返回格式不完整。');
-      if (/usage limit|rate limit|quota exceeded|too many requests/i.test(text)) throw new Error('模型服务额度或速率受限。');
-      return text;
-    } catch (error) {
-      if (error.name === 'AbortError') throw new Error('模型请求超时，请检查服务状态或缩短原文。');
-      if (error instanceof TypeError) throw new Error('无法连接模型服务；请检查网络、接口地址和浏览器跨域设置。');
-      throw error;
-    } finally {
-      clearTimeout(timer);
-    }
+    return window.modelCall('短段翻译',prompt,6000,false);
   }
 
   async function run({ source, direction, terms = '', baseUrl = 'https://api.deepseek.com/v1', key = '', model = 'deepseek-chat' }) {

@@ -2,7 +2,7 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:allowBackup="false"
-        android:label="Bookgate"
+        android:label="随身读书"
         android:theme="@style/BookgateTheme"
         android:usesCleartextTraffic="false">
         <activity

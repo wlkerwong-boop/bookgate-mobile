@@ -577,3 +577,24 @@ def _merge_map_section(note_path, notes):
         note_path.write_text(head + section + tail, encoding="utf-8")
     else:
         note_path.write_text(section + text, encoding="utf-8")
+
+
+def reader_import(path, root, name):
+    """Use the original native importers before passing text to the shared reader."""
+    if path.endswith('.txt'):
+        text = Path(path).read_text(encoding='utf-8-sig')
+        pairs = []
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            if re.match(r'^第.{1,10}[章回节卷]', line) and len(line)<64:
+                pairs.append((line, []))
+            else:
+                if not pairs:
+                    pairs.append(('正文', []))
+                pairs[-1][1].append(line)
+    else:
+        import_book(path, root, name)
+        _, pairs = _load_book(root)
+    return _json({'name': name, 'chapters': [{'title': t, 'blocks': b} for t,b in pairs if b]})
