@@ -11,8 +11,8 @@ android {
         applicationId "org.bookgate.mobile"
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName "0.1.0"
+        versionCode 3
+        versionName "0.1.1"
         ndk { abiFilters "arm64-v8a", "x86_64" }
     }
 
@@ -32,13 +32,22 @@ chaquopy {
     defaultConfig {
         version = "3.13"
         pyc { src = false; pip = false; stdlib = false }
+        // 安卓端没有 fitz，PDF 解析走纯 Python 的 pypdf（免费、可打进 APK、无需联网）
+        pip {
+            install "pypdf>=5,<7"
+        }
     }
 }
 
+// 归纳核心（induction 已随本仓；feynman/skillpack 由 Codex 落库，缺文件时跳过同步，
+// 文件一到自动进入 APK——syncSharedPython 不因此失败）
+def sharedPythonModules = ["__init__.py", "audit.py", "digest.py", "engines.py", "epub.py",
+        "extract.py", "gates.py", "mindmap.py", "providers.py", "translate.py", "voice.py",
+        "induction.py", "feynman.py", "skillpack.py"]
+
 def sharedPython = tasks.register("syncSharedPython", Sync) {
     from(rootProject.file("../bookgate")) {
-        include "__init__.py", "audit.py", "digest.py", "engines.py", "epub.py",
-                "extract.py", "gates.py", "mindmap.py", "providers.py", "translate.py", "voice.py"
+        include sharedPythonModules.findAll { name -> rootProject.file("../bookgate/" + name).exists() }
         into "bookgate"
     }
     into layout.buildDirectory.dir("shared-python")

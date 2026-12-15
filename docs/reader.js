@@ -14,6 +14,34 @@
 
   let book = null;        // {name, kind, chapters}
   let view = 'chapters';
+  let sourceIndex = null;   // 锚点索引（提取与导图共用）
+  let extractionBook = null;
+  let structure = null;     // 归纳结构（笔记与导图的单一事实源）
+  let collapsed = new Set();
+
+  const notesKey = () => 'bg-booknotes:' + book.digest;
+
+  function restoreNotes() {
+    try {
+      const raw = localStorage.getItem(notesKey());
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved && saved.extraction) {
+        extractionBook = saved.extraction;
+        structure = saved.structure;
+      }
+    } catch (e) { /* 缓存损坏就重跑 */ }
+  }
+
+  function publishNotes() {
+    if (!extractionBook) return false;
+    const payload = JSON.stringify({ schema_version: 1, extraction: extractionBook, structure });
+    try {
+
+      localStorage.setItem(notesKey(), payload);
+      return true;
+    } catch (e) { return false; }
+  }
 
   const setStatus = (t) => { statusEl.textContent = t; };
 
@@ -137,6 +165,28 @@
   }
 
   function buildNotes(project, focus) {
+    if (structure && extractionBook) {
+      // 同源：笔记直接由归纳 JSON 生成，与导图读同一份数据。
+      const lines = [`# ${book.name} · 读书笔记`, '', `- 连接项目：${project}`];
+      if (focus) lines.push(`- 本轮焦点：${focus}`);
+      lines.push('', '## 一、全书思维导图（与导图同源，改数据两处同步）', '');
+      lines.push(`**${structure.book_title}：${structure.thesis}**`, '');
+      structure.branches.forEach((branch) => {
+        lines.push(`- **${branch.name}**（涉及 ${branch.chapters.length} 章）`);
+        branch.nodes.forEach((node) => {
+          lines.push(`  - ${node.label}（${node.kind}）`);
+          (node.leaves || []).forEach((leaf) => lines.push(`    - ${leaf.label}（${leaf.kind}）`));
+        });
+      });
+      lines.push('', '## 二、连接（和我的项目怎么接上）', '');
+      lines.push(`- 可以直接借用的做法：（写出本书里对你「${project}」最有用的一条）`);
+      lines.push('- 需要改造的部分：（哪一条套到你的项目会走样，为什么）');
+      lines.push('', '## 三、转化（下一步做什么）', '');
+      lines.push('- 本周一个动作：');
+      lines.push('- 判定做成的证据：');
+      lines.push('', '> 骨架由本机按归纳 JSON 生成，判断与取舍留给你自己。');
+      return lines.join('\n');
+    }
     const lines = [`# ${book.name} · 读书笔记`, '', `- 连接项目：${project}`];
     if (focus) lines.push(`- 本轮焦点：${focus}`);
     lines.push('', '## 一、提取（书里到底说了什么）', '');
@@ -155,42 +205,194 @@
   }
 
   function renderMap() {
-    const chapters = book.chapters.slice(0, 9);
-    const W = 760, rowH = 54, pad = 24;
-    const H = pad * 2 + rowH * (chapters.length + 1);
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.setAttribute('width', '100%');
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', '全书导图');
-
-    const rootX = pad, rootY = pad + rowH / 2;
-    const mk = (tag, attrs, text) => {
-      const el = document.createElementNS(ns, tag);
-      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
-      if (text) el.textContent = text;
-      return el;
+    if (!window.BookgateMap) {
+      setStatus('归纳模块没加载成功（离线包可能不完整），请联网刷新一次。');
+      return;
+    }
+    if (!sourceIndex) {
+      sourceIndex = window.BookgateMap.buildSourceIndex(book.name.replace(/\.[^.]+$/, ''), book.chapters);
+    }
+    if (structure) {
+      renderInducedMap();
+      return;
+    }
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <p>导图按「通读 → 归纳 → 成图」正经做：先把每章材料提出来（带锚点），再全书聚类成 4–7 条主题分支和跨连接，机器五闸过了才出图。笔记与导图同源同一份 JSON。</p>
+      <details class="model-settings" open><summary>模型设置 · 归纳需要联网直连</summary>
+        <label for="mapBaseUrl">OpenAI 兼容接口</label>
+        <input id="mapBaseUrl" value="https://api.deepseek.com/v1" inputmode="url" autocomplete="off">
+        <label for="mapModel">模型</label>
+        <input id="mapModel" value="deepseek-chat" autocomplete="off">
+        <label for="mapKey">API key（只留当前页面内存，不写存储不进日志）</label>
+        <input id="mapKey" type="password" autocomplete="off">
+      </details>
+      <button id="extractAll">① 逐章提取（通读全书）</button>
+      <button class="primary" id="induceMap" style="width:100%">② 归纳成图</button>
+      <pre id="mapProgress" hidden></pre>`;
+    resultEl.appendChild(wrap);
+    const progress = (done, total, title, ok) => {
+      const el = $('#mapProgress');
+      el.hidden = false;
+      el.textContent += `第 ${done}/${total} 章 ${ok ? '✓' : '✗'} 《${title}》\n`;
     };
-    const root = mk('rect', { x: rootX, y: rootY - 18, width: 150, height: 36, rx: 8, fill: '#173d39' });
-    svg.appendChild(root);
-    svg.appendChild(mk('text', { x: rootX + 12, y: rootY + 6, fill: '#fff9e7', 'font-size': 15 }, short(book.name, 12)));
-
-    chapters.forEach((ch, i) => {
-      const y = pad + rowH * (i + 1) + rowH / 2;
-      svg.appendChild(mk('path', { d: `M ${rootX + 150} ${rootY} C ${rootX + 210} ${rootY}, ${rootX + 210} ${y}, ${rootX + 260} ${y}`, stroke: '#87a198', fill: 'none', 'stroke-width': 2 }));
-      svg.appendChild(mk('rect', { x: 260, y: y - 17, width: 300, height: 34, rx: 7, fill: '#fbf7f0', stroke: '#cdd2c7' }));
-      svg.appendChild(mk('text', { x: 272, y: y + 5, fill: '#1c3631', 'font-size': 14 }, `${i + 1}. ${short(ch.title, 16)}`));
-      const hook = ch.blocks[0] || '';
-      svg.appendChild(mk('path', { d: `M 560 ${y} h 26`, stroke: '#87a198', 'stroke-width': 2 }));
-      svg.appendChild(mk('text', { x: 592, y: y + 5, fill: '#53625a', 'font-size': 12 }, short(hook, 18)));
+    const complete = (prompt) => window.BookgateTranslate.complete(
+      $('#mapBaseUrl').value, $('#mapKey').value.trim(), $('#mapModel').value.trim(), prompt);
+    $('#extractAll').addEventListener('click', async () => {
+      const button = $('#extractAll');
+      button.disabled = true;
+      try {
+        if (!$('#mapKey').value.trim()) {
+          setStatus('请填写自己的 DeepSeek key，再继续逐章提取。');
+          return;
+        }
+        setStatus('正在逐章提取（通读全书），出处与引文逐字校验…');
+        $('#mapProgress').hidden = false;
+        $('#mapProgress').textContent = '';
+        const activeBook = book;
+        const extracted = await window.BookgateMap.runExtraction(sourceIndex, complete, progress);
+        if (book !== activeBook) return;
+        extractionBook = extracted;
+        structure = null;
+        if (!publishNotes()) return setStatus("提取完成，本机空间不足或禁止保存，请在关闭前成图并导出。");
+        setStatus(`逐章提取完成：${extractionBook.chapters.length} 章，成果已存本机（笔记与导图共用）。`);
+      } catch (e) {
+        setStatus(e.message || String(e));
+      } finally {
+        button.disabled = false;
+      }
     });
+    $('#induceMap').addEventListener('click', async () => {
+      const button = $('#induceMap');
+      button.disabled = true;
+      try {
+        if (!$('#mapKey').value.trim()) {
+          setStatus('请填写自己的 DeepSeek key，再继续全书归纳。');
+          return;
+        }
+        if (!extractionBook) {
+          setStatus('先做「① 逐章提取」，再归纳成图。');
+          return;
+        }
+        setStatus('正在归纳全书：主题聚类、跨连接与五闸校验，通过才成图…');
+        const activeBook = book;
+        const outcome = await window.BookgateMap.induce(extractionBook, sourceIndex, complete);
+        if (activeBook !== book) return;
+        structure = window.BookgateMap.decorateSources(outcome.structure, sourceIndex);
+        structure.titleDisplay = structure.book_title + '\n' + structure.thesis;
+        structure.report = outcome.report;
+        const saved = publishNotes();
+        collapsed = new Set();
+        render();
+        if (!saved) return setStatus("导图未保存，请立即导出 JSON。");
+        setStatus(`归纳完成：「${structure.thesis}」，${structure.branches.length} 条主题分支、${structure.connections.length} 条跨连接。`);
+      } catch (e) {
+        setStatus(e.message || String(e));
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  function renderInducedMap() {
+    const wrap = document.createElement('div');
+    resultEl.appendChild(wrap);
+
+    const chips = document.createElement('div');
+    chips.className = 'zoom';
+    chips.style.flexWrap = 'wrap';
+    wrap.appendChild(chips);
+
+    const controls = document.createElement('div');
+    controls.className = 'zoom';
+    controls.innerHTML = '<button id="expandAll">全部展开</button><button id="collapseAll">全部折叠</button>'
+      + '<button id="showCoverage">覆盖核对表</button><button id="exportNotes">导出同源 JSON</button>'
+      + '<button id="reinduce">重新归纳</button>';
+    wrap.appendChild(controls);
+
+    const panel = document.createElement('pre');
+    panel.hidden = true;
+    panel.className = 'source-panel';
+    wrap.appendChild(panel);
 
     const box = document.createElement('div');
     box.className = 'map-scroll';
-    box.appendChild(svg);
-    resultEl.appendChild(box);
-    setStatus(`导图已按 ${chapters.length} 个章节在本机画好（合图跟随缩放，可横向滑动）。`);
+    wrap.appendChild(box);
+
+    const paint = () => {
+      chips.innerHTML = '';
+      structure.branches.forEach((branch) => {
+        const chip = document.createElement('button');
+        const isClosed = collapsed.has(branch.id);
+        chip.textContent = `${isClosed ? '▸' : '▾'} ${branch.name}（${branch.chapters.length} 章）`;
+        chip.setAttribute('aria-pressed', String(!isClosed));
+        chip.addEventListener('click', () => {
+          if (isClosed) collapsed.delete(branch.id);
+          else collapsed.add(branch.id);
+          paint();
+        });
+        chips.appendChild(chip);
+      });
+      box.innerHTML = '';
+      const { svg } = window.BookgateMap.renderSvg(structure, sourceIndex, collapsed, showNodeSource);
+      box.appendChild(svg);
+    };
+
+    const showNodeSource = (nodeId) => {
+      const find = (nodes) => {
+        for (const n of nodes) {
+          if (n.node_id === nodeId) return n;
+          const hit = find(n.leaves || []);
+          if (hit) return hit;
+        }
+        return null;
+      };
+      let node = null;
+      for (const b of structure.branches) {
+        if (b.id === nodeId) node = { label: b.name, kind: 'theme', sources: [] };
+        const hit = find(b.nodes);
+        if (hit) node = hit;
+      }
+      panel.hidden = false;
+      if (!node) {
+        panel.textContent = '没有找到这个节点的信息。';
+        return;
+      }
+      const lines = [`【${node.kind}】${node.label}`, '原文出处：'];
+      (node.sources || []).forEach((s, i) => {
+        lines.push(`${i + 1}．《${s.chapter_title}》` +
+          (s.block_index ? ` · 第 ${s.block_index} 段` : '') +
+          (s.page ? ` · 第 ${s.page} 页` : ''));
+        if (s.excerpt) lines.push('　' + s.excerpt.slice(0, 220));
+      });
+      panel.textContent = lines.join('\n');
+      panel.scrollIntoView({ block: 'nearest' });
+    };
+
+    $('#expandAll').addEventListener('click', () => { collapsed = new Set(); paint(); });
+    $('#collapseAll').addEventListener('click', () => {
+      collapsed = new Set(structure.branches.map((b) => b.id));
+      paint();
+    });
+    $('#showCoverage').addEventListener('click', () => {
+      const rows = (structure.report && structure.report.coverage) || [];
+      panel.hidden = false;
+      panel.textContent = rows.length
+        ? '覆盖核对表（每章都进图才算过）\n' + rows.map((r) =>
+            `${r.covered ? '✓' : '✗'} 《${r.title}》引用 ${r.citations.length} 处`).join('\n')
+        : '这本书还没有覆盖核对表。';
+    });
+    $('#exportNotes').addEventListener('click', () => {
+      download(book.name.replace(/\.[^.]+$/, '') + '-book-notes.json',
+        JSON.stringify({ schema_version: 1, extraction: extractionBook, structure }, null, 1));
+    });
+    $('#reinduce').addEventListener('click', () => {
+      structure = null;
+      render();
+    });
+    paint();
+    const visibleCount = box.querySelectorAll('[data-node-id]').length;
+    setStatus(`导图已按 ${structure.branches.length} 条主题分支画好（点分支折叠/展开，点节点看原文出处，可见节点 ${visibleCount}）。`);
   }
 
   function short(s, n) {
@@ -214,8 +416,14 @@
     setStatus(`正在本机读取 ${f.name}…`);
     try {
       const res = await window.BookgateExtract.extract(f);
-      if (!res.chapters.length) throw new Error('没抽出内容：可能是扫描版 PDF（没有文字层）');
-      book = { name: f.name, kind: res.kind, chapters: res.chapters };
+      if (!res.chapters.length) throw new Error('这本是扫描版，没有文字层，暂时读不了；可换 EPUB 版或文字版 PDF');
+      const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer())), b => b.toString(16).padStart(2, "0")).join("");
+      book = { digest, name: f.name, kind: res.kind, chapters: res.chapters };
+      sourceIndex = null;
+      extractionBook = null;
+      structure = null;
+      collapsed = new Set();
+      restoreNotes();
       titleEl.textContent = f.name;
       bookEl.hidden = false;
       render();

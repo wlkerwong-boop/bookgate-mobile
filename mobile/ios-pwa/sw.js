@@ -1,7 +1,7 @@
 /* Bookgate 随身读书 · 离线缓存
  * 第一次联网打开后整包进缓存；之后断网可开、可选本机文件。
  */
-const CACHE = 'bookgate-pwa-v4';
+const CACHE = 'bookgate-pwa-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const ASSETS = [
   './reader.js',
   './extract.js',
   './translate.js',
+  './induction.js',
   './manifest.webmanifest',
   './vendor/jszip.min.js',
   './vendor/pdf.mjs',
@@ -24,7 +25,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith('bookgate-pwa-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

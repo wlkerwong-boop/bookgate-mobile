@@ -21,6 +21,8 @@ import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -42,6 +44,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -265,6 +271,75 @@ public final class MainActivity extends Activity {
                 showMap(result);
             });
         });
+
+        section("全书导图（通读 → 归纳 → 成图）");
+        add(label("导图与读书笔记同源：都由本机归纳 JSON（book-notes.json）生成，改数据两处同步。", 14, SECONDARY), 6);
+        if (!key.isSaved()) {
+            add(label("归纳全书需要你自己的 DeepSeek key：仅加密保存在本机，只随你的点击发往 DeepSeek。", 14, SECONDARY), 6);
+        }
+        action("设置本机 DeepSeek key", false, this::showKeyDialog);
+        action("① 逐章提取（通读全书）", false, () -> {
+            rememberDrafts();
+            if (books[NOTES] == null) {
+                setStatus("请先上传已有电子书。");
+                return;
+            }
+            if (!key.isSaved()) {
+                setStatus("请先设置本机 DeepSeek key，再继续逐章提取。");
+                return;
+            }
+            File notesRoot = books[NOTES];
+            int total = bookInfo[NOTES].optInt("chapters");
+            run("正在逐章提取（共 " + total + " 章），逐字校验出处与引文…", () ->
+                    python("run_extraction", notesRoot.getAbsolutePath(), key.read()), result -> {
+                setStatus("逐章提取完成：" + result.getInt("chapters") + " 章，成果已存入本机，笔记与导图共用。");
+                Log.i("Bookgate", "extraction chapters=" + result.getInt("chapters")
+                        + " reused=" + result.optBoolean("reused"));
+                showPage();
+            });
+        });
+        action("② 归纳成图", true, () -> {
+            rememberDrafts();
+            if (books[NOTES] == null) {
+                setStatus("请先上传已有电子书。");
+                return;
+            }
+            if (!key.isSaved()) {
+                setStatus("请先设置本机 DeepSeek key，再继续全书归纳。");
+                return;
+            }
+            File notesRoot = books[NOTES];
+            run("正在归纳全书：主题聚类、跨连接与五闸校验，通过才成图…", () ->
+                    python("induction", notesRoot.getAbsolutePath(), key.read()), result -> {
+                setStatus("归纳完成：" + result.getString("thesis"));
+                Log.i("Bookgate", "induction branches=" + result.getJSONArray("branches").length()
+                        + " connections=" + result.getJSONArray("connections").length()
+                        + " revision=" + result.optInt("revision"));
+                try {
+                    showInducedMap(result);
+                } catch (Exception error) {
+                    report(error);
+                }
+            });
+        });
+        File bookRoot = books[NOTES];
+        if (bookRoot != null) {
+            try {
+                JSONObject notesState = python("book_notes", bookRoot.getAbsolutePath());
+                if (notesState.optBoolean("present")) {
+                    JSONObject stage = notesState.getJSONObject("stage");
+                    StringBuilder line = new StringBuilder("归纳状态：提取 ")
+                            .append(stage.optString("extraction")).append(" · 成图 ")
+                            .append(stage.optString("structure"));
+                    if (!notesState.optString("thesis").isEmpty()) {
+                        line.append(" · 命题「").append(notesState.getString("thesis")).append("」");
+                    }
+                    add(label(line.toString(), 14, SECONDARY), 6);
+                }
+            } catch (Exception ignored) {
+                // 状态行失败不阻断页面
+            }
+        }
     }
 
     private void showTranslation() {
@@ -372,7 +447,7 @@ public final class MainActivity extends Activity {
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("*/*");
         intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
-            "application/epub+zip", "application/octet-stream", "application/zip"
+            "application/epub+zip", "application/pdf", "application/octet-stream", "application/zip"
         });
         try {
             startActivityForResult(intent, PICK_BASE + feature);
@@ -390,10 +465,14 @@ public final class MainActivity extends Activity {
         tab = feature;
         Uri uri = data.getData();
         File root = new File(getFilesDir(), "book-" + UUID.randomUUID());
-        run("正在从设备导入并抽取 EPUB…", () -> {
+        run("正在从设备导入并抽取书籍…", () -> {
             String name = displayName(uri);
             if (!root.mkdir()) throw new IOException("Could not allocate import directory");
-            File file = new File(root, "source.epub");
+            String safe = name.replace("/", "_").replace("\\", "_");
+            if (!safe.toLowerCase().endsWith(".epub") && !safe.toLowerCase().endsWith(".pdf")) {
+                safe = safe + ".epub";
+            }
+            File file = new File(root, safe);
             try {
                 copyBook(uri, file);
                 return python("import_book", file.getAbsolutePath(), root.getAbsolutePath(), name);
@@ -438,7 +517,7 @@ public final class MainActivity extends Activity {
             int count;
             while ((count = input.read(buffer)) != -1) {
                 total += count;
-                if (total > MAX_EPUB) throw new IllegalArgumentException("EPUB 文件超过 64 MB。");
+                if (total > MAX_EPUB) throw new IllegalArgumentException("电子书文件超过 64 MB。");
                 output.write(buffer, 0, count);
             }
         }
@@ -538,6 +617,235 @@ public final class MainActivity extends Activity {
         dialog.show();
     }
 
+    /* ---------- 归纳版导图：分支折叠、点节点看原文出处 ---------- */
+
+    private static final class InducedMapView {
+        AlertDialog dialog;
+        LinearLayout chips;
+        WebView web;
+        TextView caption;
+    }
+
+    private void showInducedMap(JSONObject result) throws Exception {
+        InducedMapView holder = new InducedMapView();
+        LinearLayout view = column();
+        holder.chips = new LinearLayout(this);
+        holder.chips.setOrientation(LinearLayout.VERTICAL);
+        view.addView(holder.chips);
+
+        LinearLayout controls = new LinearLayout(this);
+        controls.setGravity(Gravity.CENTER);
+        view.addView(controls);
+
+        holder.caption = label("", 13, SECONDARY);
+        view.addView(holder.caption);
+
+        holder.web = new WebView(this);
+        WebSettings settings = holder.web.getSettings();
+        settings.setJavaScriptEnabled(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setBlockNetworkLoads(true);
+        settings.setSupportZoom(true);
+        settings.setBuiltInZoomControls(true);
+        settings.setDisplayZoomControls(false);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
+        holder.web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if ("bookgate.local".equals(uri.getHost()) && "/node".equals(uri.getPath())) {
+                    showNodeSource(result, uri.getQueryParameter("id"));
+                }
+                return true;   // 其余导航一律拦下，导图不联网
+            }
+        });
+        view.addView(holder.web, new LinearLayout.LayoutParams(-1, dp(430)));
+
+        Button expandAll = makeButton("全部展开", false);
+        Button collapseAll = makeButton("全部折叠", false);
+        Button coverage = makeButton("覆盖核对表", false);
+        for (Button control : new Button[]{expandAll, collapseAll, coverage}) {
+            controls.addView(control, new LinearLayout.LayoutParams(0, dp(44), 1));
+        }
+        expandAll.setOnClickListener(v -> rerenderInducedMap(holder, new HashSet<>()));
+        collapseAll.setOnClickListener(v -> {
+            Set<String> all = new HashSet<>();
+            JSONArray branches = result.optJSONArray("branches");
+            if (branches != null) {
+                for (int i = 0; i < branches.length(); i++) {
+                    all.add(branches.optJSONObject(i).optString("id"));
+                }
+            }
+            rerenderInducedMap(holder, all);
+        });
+        coverage.setOnClickListener(v -> showCoverage(result));
+
+        holder.dialog = new AlertDialog.Builder(this)
+                .setTitle("全书思维导图 · " + result.optString("book_title"))
+                .setView(view)
+                .setPositiveButton("返回", null)
+                .create();
+        holder.dialog.setOnDismissListener(ignored -> {
+            if (holder.web != null) {
+                holder.web.destroy();
+                holder.web = null;
+            }
+        });
+        holder.dialog.show();
+        paintInducedMap(holder, result, new HashSet<>());
+    }
+
+    private void rerenderInducedMap(InducedMapView holder, Set<String> collapsed) {
+        File root = books[NOTES];
+        if (root == null || holder.web == null) return;
+        holder.caption.setText("正在重绘导图…");
+        StringBuilder csv = new StringBuilder();
+        for (String id : collapsed) {
+            if (csv.length() > 0) csv.append(",");
+            csv.append(id);
+        }
+        String bookRoot = root.getAbsolutePath();
+        String collapsedArg = csv.toString();
+        worker.execute(() -> {
+            try {
+                JSONObject result = python("render_book_map", bookRoot, collapsedArg);
+                runOnUiThread(() -> {
+                    if (isDestroyed() || holder.web == null) return;
+                    paintInducedMap(holder, result, collapsed);
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    if (isDestroyed()) return;
+                    holder.caption.setText("重绘失败：" + safeMessage(error));
+                });
+            }
+        });
+    }
+
+    private void paintInducedMap(InducedMapView holder, JSONObject result, Set<String> collapsed) {
+        holder.chips.removeAllViews();
+        JSONArray branches = result.optJSONArray("branches");
+        if (branches != null) {
+            LinearLayout row = null;
+            for (int i = 0; i < branches.length(); i++) {
+                JSONObject branch = branches.optJSONObject(i);
+                if (branch == null) continue;
+                if (i % 2 == 0) {
+                    row = new LinearLayout(this);
+                    holder.chips.addView(row, new LinearLayout.LayoutParams(-1, -2));
+                }
+                String id = branch.optString("id");
+                boolean isCollapsed = collapsed.contains(id);
+                Button chip = makeButton((isCollapsed ? "▸ " : "▾ ") + branch.optString("name")
+                        + "（" + branch.optJSONArray("chapters").length() + " 章）", !isCollapsed);
+                chip.setTextSize(13);
+                LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, dp(42), 1);
+                size.setMargins(dp(3), dp(3), dp(3), dp(3));
+                row.addView(chip, size);
+                Set<String> next = new HashSet<>(collapsed);
+                if (isCollapsed) next.remove(id);
+                else next.add(id);
+                chip.setOnClickListener(v -> rerenderInducedMap(holder, next));
+            }
+        }
+        loadMapSvg(holder.web, result);
+        int visible = result.optJSONArray("visible_node_ids") == null ? 0
+                : result.optJSONArray("visible_node_ids").length();
+        int connections = result.optJSONArray("connections") == null ? 0
+                : result.optJSONArray("connections").length();
+        holder.caption.setText("点分支名折叠/展开 · 点图中节点看原文出处 · 可见节点 " + visible
+                + " · 跨连接 " + connections + " 条");
+    }
+
+    private void loadMapSvg(WebView web, JSONObject result) {
+        try {
+            web.loadDataWithBaseURL(null, "<!doctype html><html lang='zh'><meta name='viewport' "
+                    + "content='width=" + result.getInt("width") + ", maximum-scale=5, user-scalable=yes'>"
+                    + "<meta http-equiv='Content-Security-Policy' content=\"default-src 'none'; style-src 'unsafe-inline'\">"
+                    + "<body style='margin:0;background:#FBF7F0'>" + result.getString("svg") + "</body></html>",
+                    "text/html", "UTF-8", null);
+        } catch (Exception error) {
+            setStatus("导图加载失败：" + safeMessage(error));
+        }
+    }
+
+    private void showNodeSource(JSONObject result, String nodeId) {
+        JSONObject nodes = result.optJSONObject("nodes");
+        JSONObject node = nodes == null ? null : nodes.optJSONObject(nodeId);
+        StringBuilder text = new StringBuilder();
+        if (node == null) {
+            text.append("没有找到这个节点的信息。");
+        } else {
+            text.append(node.optString("label")).append("\n");
+            String kind = node.optString("kind");
+            text.append("类型：").append(kind).append("\n");
+            JSONArray sources = node.optJSONArray("sources");
+            if (sources == null || sources.length() == 0) {
+                text.append("（无出处）");
+            } else {
+                text.append("原文出处：\n");
+                for (int i = 0; i < sources.length(); i++) {
+                    JSONObject source = sources.optJSONObject(i);
+                    if (source == null) continue;
+                    text.append("\n").append(i + 1).append("．《").append(source.optString("chapter_title"))
+                            .append("》");
+                    if (source.optInt("block_index") > 0) {
+                        text.append(" · 第 ").append(source.optInt("block_index")).append(" 段");
+                    }
+                    if (source.optInt("page") > 0) {
+                        text.append(" · 第 ").append(source.optInt("page")).append(" 页");
+                    }
+                    String quote = source.optString("excerpt");
+                    if (!quote.isEmpty()) {
+                        text.append("\n　").append(quote.length() > 220 ? quote.substring(0, 220) + "…" : quote);
+                    }
+                }
+            }
+        }
+        ScrollView scroll = new ScrollView(this);
+        TextView body = label(text.toString(), 15, INK);
+        body.setPadding(dp(19), dp(10), dp(19), dp(10));
+        body.setTextIsSelectable(true);
+        scroll.addView(body);
+        new AlertDialog.Builder(this).setTitle("节点出处").setView(scroll)
+                .setPositiveButton("关闭", null).show();
+        Log.i("Bookgate", "map node inspected id=" + nodeId);
+    }
+
+    private void showCoverage(JSONObject result) {
+        JSONArray coverage = result.optJSONArray("coverage");
+        if (coverage == null || coverage.length() == 0) {
+            setStatus("这本书还没有覆盖核对表。");
+            return;
+        }
+        List<String> rows = new ArrayList<>();
+        try {
+            for (int i = 0; i < coverage.length(); i++) {
+                JSONObject row = coverage.getJSONObject(i);
+                rows.add((row.optBoolean("covered") ? "✓ " : "✗ ") + row.optString("title")
+                        + "（" + row.optString("chapter_id") + " · 引用 "
+                        + row.optJSONArray("citations").length() + " 处）");
+            }
+        } catch (Exception error) {
+            setStatus("覆盖核对表读取失败：" + safeMessage(error));
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("覆盖核对表（每章都进图才算过）")
+                .setItems(rows.toArray(new String[0]), null)
+                .setPositiveButton("关闭", null).show();
+        Log.i("Bookgate", "coverage rows=" + rows.size());
+    }
+
+    private String safeMessage(Exception error) {
+        String message = error.getMessage();
+        if (error instanceof PyException && message != null) {
+            return message.replaceFirst("^[A-Za-z_][\\w.]*: ", "");
+        }
+        return message == null ? "未知错误" : message;
+    }
+
     private static JSONObject python(String function, Object... values) throws Exception {
         return new JSONObject(Python.getInstance().getModule("mobile_core").callAttr(function, values).toString());
     }
@@ -577,14 +885,16 @@ public final class MainActivity extends Activity {
 
     private void report(Exception error) {
         String message = error.getMessage();
-        if (error instanceof PyException && message != null && message.startsWith("ValueError: ")) {
-            setStatus(message.substring("ValueError: ".length()));
-        } else if (error instanceof IllegalArgumentException && "EPUB 文件超过 64 MB。".equals(message)) {
+        if (error instanceof PyException && message != null) {
+            // Python 异常带「类名: 正文」前缀（ValueError / ScannedPdfError…），统一剥掉类名露正文
+            setStatus(message.replaceFirst("^[A-Za-z_][\\w.]*: ", ""));
+        } else if (error instanceof IllegalArgumentException && "电子书文件超过 64 MB。".equals(message)) {
             setStatus(message);
         } else {
             setStatus("操作没有完成。请检查文件、设备空间或本机设置后重试。");
         }
-        Log.i("Bookgate", "operation failed type=" + error.getClass().getSimpleName());
+        Log.i("Bookgate", "operation failed type=" + error.getClass().getSimpleName()
+                + " message=" + message);
     }
 
     private void setStatus(String value) {
