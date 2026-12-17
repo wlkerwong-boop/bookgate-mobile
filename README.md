@@ -1,3 +1,52 @@
+# Bookgate — a pocket reading companion
+
+**Bookgate** turns a book you already own into a study companion: pick a book on your phone, and Bookgate extracts its chapters, builds structured reading notes, translates short passages both ways, and expands the whole book into a thematic mind map — with every claim traceable back to the original text.
+
+- **Live PWA (iPhone / iPad / any browser):** https://wlkerwong-boop.github.io/bookgate-mobile/ — open in Safari, "Add to Home Screen", works offline after first load
+- **Android:** [bookgate-0.1.2.apk](https://github.com/wlkerwong-boop/bookgate-mobile/releases/download/v0.1.2/bookgate-0.1.2.apk) (sideload; SHA-256 `3ac13b4020fb339eeb49c63a5b2979decbd2975fc16e67e334ea56f1056c246d`)
+- **Desktop:** the full-featured Python edition lives in the companion repo `book-gate`
+
+## Why Bookgate
+
+Most reading apps stop at highlighting. Bookgate is built around three study moves that actually stick:
+
+1. **Chapter extraction** — import EPUB, text-based PDF, or plain text; chapters are parsed locally on the device.
+2. **Structured notes + thematic map** — one tap generates per-chapter notes and a whole-book mind map (4–7 themes) derived from the same pass, so notes and map always agree. Every generated claim links back to an exact passage you can tap to verify.
+3. **Short-passage translation** — bidirectional translation for the paragraph in front of you, not the whole book.
+
+Long books are handled with resumable, parallel processing (up to 3 lanes): pause anytime, completed segments are reused, and a built-in usage ledger shows input/output tokens and estimated cost per run.
+
+## Screenshots
+
+| Import a book | Structured notes | Whole-book mind map |
+|---|---|---|
+| ![EPUB import](mobile/evidence/02-epub-import.png) | ![Three-stage notes](mobile/evidence/04-notes-three-stages.png) | ![Mind map](mobile/evidence/05-mindmap.png) |
+
+## Privacy & costs
+
+- Books are parsed **locally**; nothing is uploaded for reading.
+- Note/map generation and translation call a model API with **your own DeepSeek key** (bring-your-own-key). Only the selected text, chapter material, and your project notes are sent; the app warns you not to enter private content. Model charges are billed by the provider to your key.
+- No accounts, no tracking, no server of ours in the loop.
+
+## Status
+
+- v0.1.2 (Dec 2026): shared reader core, resumable notes, exact-passage citations, usage ledger. Validated end-to-end on a 12-chapter, ~40k-character book.
+- The Android build is debug-signed for community testing; broader real-device testing is in progress.
+- Actively maintained: releases are cut from this repo, and the project is shared with a Chinese reading community for feedback.
+
+## How to use
+
+1. On the home screen, open a book source, download a book you have the right to use, then import it back into Bookgate (EPUB / text PDF / TXT).
+2. In Notes, enter a project name (Chinese supported) and your DeepSeek key; generate notes + map in one pass.
+3. Expand the map by theme; tap any citation to jump to the original passage. Use the Translate tab for short passages.
+4. Export your notes before upgrading — older data is not migrated automatically.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+---
+
 # Bookgate 随身读书（手机版）
 
 口袋里的读书工具：**从本机选一本书，抽章节、整理笔记、短段翻译、展开全书导图**。本机解析。翻译和归纳需自备 DeepSeek key，会向模型服务发送所选文字、各章材料及填写的项目，可能产生费用。
