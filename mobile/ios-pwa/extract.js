@@ -153,7 +153,9 @@
           if (el.tagName === 'DIV' && el.querySelector(BLOCK_SEL)) return;
           const t = tidy(el.textContent);
           const head = /^H[1-4]$/.test(el.tagName);
-          if (!t || (t.length === 1 && !head)) return;
+          // Retain short headings for TOC lookup without promoting H5/H6 in
+          // the no-TOC fallback.
+          if (!t || (t.length === 1 && !/^H[1-6]$/.test(el.tagName))) return;
           blocks.push({ text: t, elements: [el], id: el.id || el.getAttribute('name') || '', head });
         });
         const out = [];
@@ -213,7 +215,7 @@
     }
     function stripOwnHeading(blocks, title) {
       const out = blocks.slice();
-      while (out.length && out[0].head && out[0].text.length <= 60 &&
+      while (out.length && (out[0].head || /^H[5-6]$/.test(out[0].elements[0].tagName)) && out[0].text.length <= 60 &&
              (out[0].text === title || looksLikeHeading(out[0].text))) {
         out.shift();
       }

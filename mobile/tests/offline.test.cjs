@@ -143,7 +143,7 @@ test('EPUB fragment offsets follow extracted blocks inside a wrapper after line 
   const element = (tagName, textContent, attrs = {}) => ({
     tagName, textContent, id: attrs.id, getAttribute: key => attrs[key], contains: () => false,
   });
-  const headings = ['起点', '终'].map((title, i) => element('H1', title, { id: 'h' + i }));
+  const headings = ['起点', '终'].map((title, i) => element(i ? 'H5' : 'H1', title, { id: 'h' + i }));
   const wrapper = {
     tagName: 'DIV', querySelector: () => headings[0], contains: () => true,
   };
