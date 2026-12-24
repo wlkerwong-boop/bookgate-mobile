@@ -150,12 +150,15 @@ test('EPUB fragment offsets follow extracted blocks inside a wrapper after line 
       tagName: 'LI', children: [element('A', heading.textContent, { href: 'text.xhtml#h' + i })],
     })),
   };
+  let spine = ['body'];
   const documents = {
     'META-INF/container.xml': { querySelector: () => element('rootfile', '', { 'full-path': 'book.opf' }) },
     'book.opf': { querySelectorAll: selector => selector.startsWith('manifest') ? [
       element('item', '', { id: 'nav', properties: 'nav', href: 'nav.xhtml' }),
       element('item', '', { id: 'body', href: 'text.xhtml' }),
-    ] : [element('itemref', '', { idref: 'body' })] },
+          element('item', '', { id: 'start', href: 'start.xhtml' }),
+      element('item', '', { id: 'end', href: 'end.xhtml' }),
+    ] : spine.map(idref => element('itemref', '', { idref })) },
     'nav.xhtml': { querySelectorAll: () => [], querySelector: () => null, body: { querySelector: () => nav } },
     'text.xhtml': {
       getElementById: id => headings.find(h => h.getAttribute('id') === id),
@@ -170,6 +173,16 @@ test('EPUB fragment offsets follow extracted blocks inside a wrapper after line 
     { title: '起点', blocks: ['A line continues.'] },
     { title: '终', blocks: ['最后一段。'] },
   ]);
+
+  // With no matching TOC, a minor heading should stay in the preceding chapter.
+  spine = ['start', 'end'];
+  const page = content => ({
+    querySelectorAll: selector => selector === 'script,style,nav' ? [] : content,
+  });
+  documents['start.xhtml'] = page([element('H1', '开头'), element('P', '正文。'.repeat(80))]);
+  documents['end.xhtml'] = page([element('H5', '小节'), element('P', '续文。')]);
+  const fallback = await BookgateExtract.extract({ name: 'fallback.epub', size: 1 });
+  assert.deepEqual(fallback.chapters[0].blocks.slice(-2), ['小节', '续文。']);
 });
 
 test('a single heading-like line still imports as text', async () => {
