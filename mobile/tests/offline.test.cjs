@@ -116,6 +116,10 @@ test('translation rejects changed numbers in a single paragraph in both directio
 });
 
 test('numeric grouping, decades and decimals survive translation', () => {
+  const figure = 'We compare the results in Fig.5.';
+  const reference = '我们比较图5中的结果。';
+  assert.deepEqual(BookgateTranslate.check([figure], reference), []);
+  assert.deepEqual(BookgateTranslate.check([reference], figure, {}, 'zh2en'), []);
   const decade = 'We built this house in the 1950s.';
   const period = '我们在20世纪50年代建造了这所房子。';
   assert.deepEqual(BookgateTranslate.check([decade], period), []);
