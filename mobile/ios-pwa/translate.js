@@ -3,7 +3,7 @@
 
   const CJK = /[\u4e00-\u9fa5]/g;
   const WORD = /[A-Za-z][A-Za-z'\-]+/g;
-  const NUM = /\d[\d,.]*/g;
+  const NUM = /(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)*/g;
   const ACRONYM = /\b[A-Z]{2,6}\b/g;
   const ROMAN = /^(?=[IVXLCDM])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
   const QUOTE = /["“”「」]/g;
@@ -27,7 +27,14 @@
   const tokens = (text) => cjkLen(text) + wordLen(text);
   const cjkMajority = (text) => cjkLen(text) > wordLen(text);
   const paragraphs = (text) => String(text || '').trim().split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  const nums = (text) => new Set(matches(text, NUM).map((n) => n.replace(/[,.]+$/, '')));
+  function nums(text) {
+    // The translation prompts use “20 世纪 50 年代” and “1950s” interchangeably.
+    const normalized = text
+      .replace(/(^|[^A-Za-z0-9.])\.(?=\d)/g, (_, prefix) => prefix + '0.')
+      .replace(/(\d{1,2})\s*世纪\s*([0-9]0)\s*年代/g,
+        (_, century, decade) => String((Number(century) - 1) * 100 + Number(decade)) + 's');
+    return new Set(matches(normalized, NUM).map(n => n.replaceAll(',', '')));
+  }
 
   function under10000(value) {
     let out = '';
@@ -96,10 +103,11 @@
     return new Set(matches(text, ACRONYM).filter((a) => !ROMAN.test(a)));
   }
 
-  function numInOut(n, out) {
-    if (out.includes(n)) return true;
-    const value = Number(n);
-    return Number.isFinite(value) && out.includes(value.toLocaleString('en-US'));
+  function missingNumber(source, actual, written) {
+    return [...nums(source)].some(n => {
+      if (actual.has(n)) return false;
+      return ![...numCn(n)].some(form => written.has(form));
+    });
   }
 
   function zhNegCount(text) {
@@ -150,6 +158,7 @@
     } else if (/([A-Za-z]{3,}\s+){8,}/.test(out)) errors.push('英文残留');
     if (EDIT_MARK.test(out)) errors.push('出现删改标记');
 
+    let numericMismatch = 0;
     let numBlank = 0;
     let negMiss = 0;
     let short = 0;
@@ -157,17 +166,17 @@
     let quoteDiff = 0;
     sourceParagraphs.forEach((source, i) => {
       const target = ps[i] || '';
+      const actual = nums(target);
+      const written = new Set(direction === 'en2zh'
+        ? matches(target, /[零〇一二三四五六七八九十百千萬万两兩]+/g) : []);
+      if (missingNumber(source, actual, written)) numericMismatch += 1;
       const sourceQuotes = direction === 'zh2en' ? source.replace(VARIANT_NOTE, '　') : source;
       if (direction === 'zh2en') {
-        const required = new Set([...nums(source), ...cnNums(source)]);
-        if ([...required].some((n) => !numInOut(n, target))) numBlank += 1;
+        if ([...cnNums(source)].some(n => !actual.has(n))) numBlank += 1;
         if (zhNegCount(source) >= 2 && !NEG_ANY_EN.test(target)) negMiss += 1;
         const sw = cjkLen(source);
         if (sw > 40 && wordLen(target) < sw * 0.30) short += 1;
       } else {
-        const sourceNums = nums(source);
-        const targetHasNumber = nums(target).size || [...sourceNums].some((n) => n.length <= 6 && [...numCn(n)].some((form) => target.includes(form)));
-        if (sourceNums.size && !targetHasNumber) numBlank += 1;
         if (!cjkMajority(source) && NEG_EN.test(source) && !(matches(target, NEG_ZH).length || NEG_ALT_ZH.test(target))) negMiss += 1;
         const ew = tokens(source);
         if (ew > 25 && cjkLen(target) < ew * 0.55) short += 1;
@@ -183,6 +192,7 @@
     const bad = (count, floor = 1) => direction === 'zh2en'
       ? count >= Math.max(2, floor) && count / n > 0.15
       : count >= floor && count / n > 0.1;
+    if (numericMismatch) errors.push(`数字缺失或不符 ${numericMismatch} 段`);
     if (bad(numBlank)) errors.push(`整段数字缺失 ${numBlank} 段`);
     if (bad(negMiss)) errors.push(`否定缺失 ${negMiss} 段`);
     if (bad(short)) errors.push(`段落过短 ${short} 段（疑似截断）`);

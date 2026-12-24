@@ -1,46 +1,56 @@
-# Bookgate · Android
+# Bookgate · Android 与 PWA
 
-三个独立入口都可通过 Android 系统文件选择器导入本机 EPUB。首版支持可抽取文字的无 DRM EPUB，有 64 MB 文件与 256 MB 解压内容上限。
+Android 在 WebView 中加载 `mobile/ios-pwa/`，通过系统文件选择器和 Python 导入书籍。GitHub Pages 发布 `docs/`，浏览器使用 JavaScript 在本机解析。修改共享页面、脚本或样式时同步两处，并更新 Service Worker 的缓存版本。
 
-- **找书**显示渠道类型、登录和格式提示，并在设备中接收已有文件。
-- **读书笔记**先导入 EPUB，再填写自己的项目（一行一条）并切分任务。每章任务保留提取、连接、转化三段，可在应用中阅读、复制。笔记骨架和导图大纲任务也可打开。导图编辑框初始取自章节顺序，可贴入完成的大纲后重新绘图。双指缩放、按按钮缩放和拖动查看。
-- **双向翻译**选择方向，粘贴短段原文，或从 EPUB 导入并带入首个正文段落。可填术语表。保存自己的 DeepSeek key 后，设备直接向 DeepSeek 发起翻译请求。输出必须经过桌面版的对应方向闸门。
+## 安装与使用
 
-## 本地构建
+- Android 7.0（API 24）及以上，支持 arm64-v8a 和 x86_64。下载[调试签名 APK](https://github.com/wlkerwong-boop/bookgate-mobile/releases/download/v0.1.2/bookgate-0.1.2.apk)，按系统提示允许安装未知来源应用。校验值见[仓库首页](../README.md)。
+- iPhone / iPad 用 Safari 打开 [PWA](https://wlkerwong-boop.github.io/bookgate-mobile/)，点「分享 → 添加到主屏幕」。首次联网打开并完成缓存后可离线阅读。
+- 导入无 DRM 的 EPUB、文字版 PDF 或 UTF-8 TXT。Android 文件上限 64 MiB，EPUB 解压内容上限 256 MiB。PWA 文件上限 32 MiB。
+- 「笔记」和「导图」共用一次生成结果，填写中文项目后开始。可暂停并复用完成的分段。点导图引文查看原段，在笔记页导出文本。
+- 短段翻译支持英译中和中译英，手动粘贴原文，可按每行 `原词=译词` 填写术语表。单次最多 5,500 字符、40 段、1,800 个计数单位（汉字和匹配的英文单词）。
 
-需要 JDK 17、Gradle 8.10.2、Android SDK Platform 35、Build Tools 35、调试安装时需 adb。应用最低 API 24，构建包含 arm64-v8a 和 x86_64。Gradle 从同一工作树的 bookgate/ 同步所需 Python 源码到构建目录，不需要安装桌面工具。
+生成和翻译需联网，使用自己的 DeepSeek 密钥，按服务商用量计费。生成会分段发送正文，并发送章名、要点和项目，翻译会发送原文和术语表。PWA 仅在当前页面保留密钥，Android 可选择用 Keystore 加密保存。最近导入的书和生成记录使用 IndexedDB，清除网站或应用数据前请导出重要笔记。
+
+## 本地运行 PWA
+
+从仓库根目录运行，浏览器访问本机回环地址。Service Worker 和 Web Crypto 需要安全上下文，手机访问局域网普通 HTTP 地址可能无法使用。
+
+```sh
+python3 -m http.server 8765 --bind 127.0.0.1 --directory mobile/ios-pwa
+```
+
+## 离线测试
+
+在仓库根目录使用 Node.js 24，直接运行以下命令。测试使用合成输入和模拟响应。
+
+```sh
+node mobile/tests/study-v012.cjs
+node --test mobile/tests/offline.test.cjs
+```
+
+Python 测试需要额外的共享包 `bookgate/`。当前仓库缺少该目录，直接运行会报 `ModuleNotFoundError`。如果已在仓库根目录准备好匹配版本的共享包，运行 `python3 -B -m unittest discover -s mobile/tests`。
+
+也可使用已下载的官方 v0.1.2 APK 临时提供测试依赖。以下 Linux 命令假设 APK 在当前目录，先核对 SHA-256，再将其中的 Python 归档加入本次测试的搜索路径。测试加载仓库中的移动端适配器。
+
+```sh
+(
+  set -eu
+  echo '3ac13b4020fb339eeb49c63a5b2979decbd2975fc16e67e334ea56f1056c246d  bookgate-0.1.2.apk' | sha256sum -c -
+  work=$(mktemp -d)
+  trap 'rm -f "$work/shared.zip" && rmdir "$work"' EXIT
+  unzip -p bookgate-0.1.2.apk assets/chaquopy/app.imy > "$work/shared.zip"
+  PYTHONPATH="$work/shared.zip" python3 -B -m unittest discover -s mobile/tests
+)
+```
+
+## Android 本地构建
+
+需要 JDK 17、Gradle 8.10.2、Android SDK Platform 35、Build Tools 35、Python 3.13，以及仓库根目录下与发布版本匹配的 `bookgate/` 源码。具体模块见 [Gradle 配置](app/build.gradle) 中的 `sharedPythonModules`。构建任务会跳过缺失的文件，缺包时即使能生成 APK，运行时导入书籍也会失败。上面的临时测试路径只对 Python 测试生效。
+
+准备好依赖后，从仓库根目录构建。安装到设备还需 adb 和兼容的签名。
 
 ```sh
 gradle -p mobile :app:assembleDebug
 adb install -r mobile/app/build/outputs/apk/debug/app-debug.apk
-python3 -m unittest discover -s mobile/tests
 ```
-
-普通 APK 见 [evidence/bookgate-0.1.0-debug.apk](evidence/bookgate-0.1.0-debug.apk)。
-
-## 零费用复核双向翻译
-
-模拟器验证版用 Gradle 参数 `-PbookgateLocalEngine=true` 编译，在翻译页增加「本机模型 · 验证用」。验证时在宿主机启动只监听 `127.0.0.1:11452` 的 Ollama，安装 `qwen2.5:1.5b`，用 `adb reverse tcp:11452 tcp:11452` 接到模拟器。验证版和普通版使用同一规则、逐段闸门与结果界面。测试模型仅额外提示目标语言。截图与实际输出在 [evidence](evidence/)。
-
-两本测试 EPUB 是本项目自写内容，可重新生成。
-
-```sh
-python3 mobile/tests/fixture.py mobile/evidence/Library-notes.epub
-python3 mobile/tests/fixture.py mobile/evidence/Library-notes-ZH.epub zh
-```
-
-## iOS / 通用 PWA
-
-公开入口：https://wlkerwong-boop.github.io/bookgate-mobile/ 。首次用 Safari 联网打开，等显示「离线可用」，再从分享菜单选「添加到主屏幕」。EPUB、文字 PDF、TXT 的抽章、笔记和 SVG 导图在本机完成；Service Worker 缓存应用壳，不缓存用户选入的书。
-
-短段翻译支持英译中和中译英，默认由浏览器直连 DeepSeek。API key 只保留在当前页面内存，不写入 localStorage。也可填写 OpenAI 兼容的本机 Ollama 接口，例如 `http://127.0.0.1:11434/v1` 和 `qwen2.5:1.5b`；模型翻译需要联网或本机服务，未通过机械闸门的输出不会显示为成功。
-
-本地运行：
-
-```sh
-python3 -m http.server 8765 --directory mobile/ios-pwa
-```
-
-## 实现边界
-
-设备端沿用桌面版 EPUB 抽章、笔记任务模板、双向翻译规则与机械闸门、横向 SVG。单次翻译最多 5,500 字符、40 段、1,800 词。文风改写后的机械和语义守门属于桌面版重写阶段，本轮到初译过闸为止。整本翻译、出书、后台断点续跑和 PNG 导出在首版范围之外。Android Keystore 加密的凭据和所有导入资料走应用私有存储，禁用应用备份。

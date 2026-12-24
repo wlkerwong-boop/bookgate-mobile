@@ -14,6 +14,25 @@ spec.loader.exec_module(mobile_core)
 
 
 class AndroidCoreTests(unittest.TestCase):
+    def test_reader_txt_retains_prose_mentioning_chapters(self):
+        with tempfile.TemporaryDirectory() as directory:
+            book = Path(directory) / "input.txt"
+            book.write_text("第一章 开始\n第一次参加活动的章节讨论。\n第二章\n结束。", encoding="utf-8-sig")
+            result = json.loads(mobile_core.reader_import(str(book), directory, book.name))
+            self.assertEqual(result["chapters"], [
+                {"title": "第一章 开始", "blocks": ["第一次参加活动的章节讨论。"]},
+                {"title": "第二章", "blocks": ["结束。"]},
+            ])
+
+    def test_reader_epub_keeps_spine_order_and_body(self):
+        with tempfile.TemporaryDirectory() as directory:
+            book = Path(directory) / "input.epub"
+            write_epub(book)
+            result = json.loads(mobile_core.reader_import(str(book), directory, book.name))
+            self.assertEqual([c["title"] for c in result["chapters"]],
+                             ["Reading questions", "The open library"])
+            self.assertEqual(result["chapters"][0]["blocks"][0], ENGLISH)
+
     def test_import_uses_first_body_paragraph_even_when_chinese_is_short(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
