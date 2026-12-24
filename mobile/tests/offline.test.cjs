@@ -115,7 +115,11 @@ test('translation rejects changed numbers in a single paragraph in both directio
   }
 });
 
-test('numeric grouping and decimal precision survive translation', () => {
+test('numeric grouping, decades and decimals survive translation', () => {
+  const decade = 'We built this house in the 1950s.';
+  const period = '我们在20世纪50年代建造了这所房子。';
+  assert.deepEqual(BookgateTranslate.check([decade], period), []);
+  assert.deepEqual(BookgateTranslate.check([period], decade, {}, 'zh2en'), []);
   const en = 'We counted 1,200 boxes weighing 2.5 tons.';
   const zh = '我们数了1200个箱子，重2.5吨。';
   assert.deepEqual(BookgateTranslate.check([zh], en, {}, 'zh2en'), []);

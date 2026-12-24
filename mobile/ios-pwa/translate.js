@@ -27,7 +27,12 @@
   const tokens = (text) => cjkLen(text) + wordLen(text);
   const cjkMajority = (text) => cjkLen(text) > wordLen(text);
   const paragraphs = (text) => String(text || '').trim().split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  const nums = (text) => new Set(matches(text, NUM).map((n) => n.replaceAll(',', '')));
+  function nums(text) {
+    // The translation prompts use “20 世纪 50 年代” and “1950s” interchangeably.
+    const normalized = text.replace(/(\d{1,2})\s*世纪\s*([0-9]0)\s*年代/g,
+      (_, century, decade) => String((Number(century) - 1) * 100 + Number(decade)) + 's');
+    return new Set(matches(normalized, NUM).map(n => n.replaceAll(',', '')));
+  }
 
   function under10000(value) {
     let out = '';
