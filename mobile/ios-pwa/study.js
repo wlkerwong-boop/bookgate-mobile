@@ -97,12 +97,18 @@ async function structured(call,stage,prompt,limit,validate){
  }
  throw Error(stage+'未通过。'+why);
 }
-async function study({cs,project,call,get,put,tick,stop}){
+async function study({cs,project,call:request,get,put,tick,stop}){
  const parts=chunks(cs),items=[],finished=cs.map(()=>0),counts=cs.map(()=>0);
  for(const p of parts)counts[p.i]++;
  if(counts.includes(0))throw Error('有章节缺少正文，请换一个版本。');
  let cursor=0,done=0,failed=null;
  function guard(){if(stop())throw Error('已暂停，完成的章节已保存。')}
+ // Recheck after asynchronous cache reads and before each validation retry.
+ function call(...args){
+  if(failed)throw failed;
+  guard();
+  return request(...args);
+ }
  async function worker(){
   while(cursor<parts.length&&!failed&&!stop()){
    const k=cursor++,part=parts[k],no=part.i+1,key='part:'+k;
@@ -121,7 +127,7 @@ async function study({cs,project,call,get,put,tick,stop}){
     items[k]=a;
     if(++finished[part.i]===counts[part.i])done++;
     tick('第'+no+'章'+(cached?'复用':'完成'),done,cs.length,{no,cached,ms:Date.now()-start,k});
-   }catch(e){failed=e}
+   }catch(e){failed=failed||e}
   }
  }
  await Promise.all([worker(),worker(),worker()]);

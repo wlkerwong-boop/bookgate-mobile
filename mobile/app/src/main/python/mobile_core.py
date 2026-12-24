@@ -588,7 +588,8 @@ def reader_import(path, root, name):
             line = line.strip()
             if not line:
                 continue
-            if re.match(r'^第.{1,10}[章回节卷]', line) and len(line)<64:
+            if (len(line) < 64 and not line.endswith(tuple("。！？；，、"))
+                    and re.match(r"^第[一二三四五六七八九十百千万两零〇\d]+[章回节卷]", line)):
                 pairs.append((line, []))
             else:
                 if not pairs:

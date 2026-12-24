@@ -40,20 +40,15 @@
 
   const BLOCK_SEL = 'p,div,h1,h2,h3,h4,h5,h6,li,blockquote,td,figcaption';
 
-  function offsetFor(doc, frag) {
-    if (!frag) return 0;
-    const anchor = doc.getElementById(frag) || doc.querySelector('a[name="' + frag + '"]');
+  function offsetFor(doc, frag, blocks) {
+    const anchor = doc.getElementById(frag) ||
+      [...doc.querySelectorAll('a[name]')].find(a => a.getAttribute('name') === frag);
     if (!anchor) return 0;
-    const els = [...doc.querySelectorAll(BLOCK_SEL)];
-    const ai = els.findIndex((el) => el === anchor || el.contains(anchor) || anchor.contains(el));
-    if (ai < 0) return 0;
-    let off = 0;
-    for (let i = 0; i < ai; i++) {
-      const el = els[i];
-      if (el.tagName === 'DIV' && el.querySelector(BLOCK_SEL)) continue;
-      if (tidy(el.textContent).length > 1) off++;
-    }
-    return off;
+    // Use the same filtered, merged blocks as sliceBlocks. A wrapping div may
+    // contain every anchor in the document without being a text block itself.
+    const offset = blocks.findIndex(block => block.elements.some(el =>
+      el === anchor || el.contains(anchor) || anchor.contains(el)));
+    return Math.max(0, offset);
   }
 
   /* ---------- EPUB ---------- */
@@ -158,12 +153,15 @@
           if (el.tagName === 'DIV' && el.querySelector(BLOCK_SEL)) return;
           const t = tidy(el.textContent);
           if (!t || t.length <= 1) return;
-          blocks.push({ text: t, id: el.id || el.getAttribute('name') || '', head: /^H[1-4]$/.test(el.tagName) });
+          blocks.push({ text: t, elements: [el], id: el.id || el.getAttribute('name') || '', head: /^H[1-4]$/.test(el.tagName) });
         });
         const out = [];
         for (const b of blocks) {
-          if (out.length && !/[.!?”"’。！？]$/.test(out[out.length - 1].text) && /^[a-z]/.test(b.text)) {
-            out[out.length - 1].text += ' ' + b.text;
+          const previous = out[out.length - 1];
+          if (previous && !b.head && !b.id && !previous.head &&
+              !/[.!?”"’。！？]$/.test(previous.text) && /^[a-z]/.test(b.text)) {
+            previous.text += ' ' + b.text;
+            previous.elements.push(...b.elements);
           } else {
             out.push(Object.assign({}, b));
           }
@@ -181,7 +179,7 @@
       let off = 0;
       if (e.frag) {
         const doc = await docOf(e.file);
-        if (doc) off = offsetFor(doc, e.frag);
+        if (doc) off = offsetFor(doc, e.frag, await blocksOf(e.file));
       }
       resolved.push({ level: e.level, title: e.title, si, off });
     }
@@ -293,20 +291,20 @@
     for (let p = 1; p <= doc.numPages; p++) {
       const page = await doc.getPage(p);
       const tc = await page.getTextContent();
-      // 先拼成本页的行（pdf.js 用带 hasEOL 的空 item 收尾），再按行距中位数定段落边界
+      // 先拼成本页的行（hasEOL 可能标在最后一段文字上，也可能标在空项上），再按行距中位数定段落边界
       const lines = [];
       let cur = null, baseX = null;
       for (const item of tc.items) {
+        if (item.str) {
+          if (!cur) {
+            if (baseX === null) baseX = item.transform[4];
+            cur = { text: '', x: item.transform[4], y: item.transform[5] };
+          }
+          cur.text += item.str;
+        }
         if (item.hasEOL) {
           if (cur && tidy(cur.text)) lines.push(cur);
           cur = null;
-          continue;
-        }
-        if (!cur) {
-          if (baseX === null) baseX = item.transform[4];
-          cur = { text: item.str, x: item.transform[4], y: item.transform[5] };
-        } else {
-          cur.text += item.str;
         }
       }
       if (cur && tidy(cur.text)) lines.push(cur);
@@ -336,18 +334,28 @@
   /* ---------- TXT ---------- */
   function readTxt(text) {
     const raw = String(text || '').replace(/\r\n?/g, '\n');
-    const paras = raw.split(/\n{2,}/).map(tidy).filter(Boolean);
     const out = [];
     let chapter = { title: '第 1 节', blocks: [] };
-    for (const p of paras) {
-      if (looksLikeHeading(p) && chapter.blocks.length >= 3) {
-        out.push(chapter);
-        chapter = { title: p, blocks: [] };
-        continue;
+    // Split explicit headings even without blank lines. Keep wrapped prose together.
+    const numbered = /^(?:第[一二三四五六七八九十百千万两零〇\d]+[章节回卷部篇讲]|Chapter\s+\d+\b|#{1,6}\s+\S)/i;
+    for (const paragraph of raw.split(/\n[ \t]*\n/)) {
+      const lines = paragraph.split('\n').map(tidy).filter(Boolean);
+      let body = [];
+      for (const line of lines) {
+        const explicit = numbered.test(line) && line.length <= 63 && !/[。！？；，、]$/.test(line);
+        if (explicit || (lines.length === 1 && chapter.blocks.length >= 3 && looksLikeHeading(line))) {
+          if (body.length) chapter.blocks.push(body.join('\n'));
+          if (chapter.blocks.length) out.push(chapter);
+          chapter = { title: line, blocks: [] };
+          body = [];
+        } else {
+          body.push(line);
+        }
       }
-      chapter.blocks.push(p);
+      if (body.length) chapter.blocks.push(body.join('\n'));
     }
     if (chapter.blocks.length) out.push(chapter);
+    if (!out.length && raw.trim()) return [{ title: '第 1 节', blocks: [tidy(raw)] }];
     return out;
   }
 

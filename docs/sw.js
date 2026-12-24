@@ -1,7 +1,7 @@
 /* Bookgate 随身读书 · 离线缓存
  * 第一次联网打开后整包进缓存；之后断网可开、可选本机文件。
  */
-const CACHE = 'bookgate-pwa-v7';
+const CACHE = 'bookgate-pwa-v8';
 const ASSETS = [
   './',
   './index.html',
