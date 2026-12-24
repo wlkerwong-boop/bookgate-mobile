@@ -94,9 +94,9 @@ test('PDF text on EOL items and empty EOL markers both preserve the line', async
 });
 
 test('TXT keeps the first title and separates short chapters with single line breaks', async () => {
-  const file = { name: 'test.TXT', size: 100, text: () => '第一章 起点\r\n甲段。\r\n第二章\r\n乙段。' };
+  const file = { name: 'test.TXT', size: 100, text: () => '第一章 起点\r\n甲段。\r\nChapter 2 explains why it stayed closed.\r\n第二章\r\n乙段。' };
   assert.deepEqual((await BookgateExtract.extract(file)).chapters, [
-    { title: '第一章 起点', blocks: ['甲段。'] },
+    { title: '第一章 起点', blocks: ['甲段。\nChapter 2 explains why it stayed closed.'] },
     { title: '第二章', blocks: ['乙段。'] },
   ]);
 });

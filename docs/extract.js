@@ -343,8 +343,9 @@
       const lines = paragraph.split('\n').map(tidy).filter(Boolean);
       let body = [];
       for (const line of lines) {
-        const explicit = numbered.test(line) && line.length <= 63 && !/[。！？；，、]$/.test(line);
-        if (explicit || (lines.length === 1 && chapter.blocks.length >= 3 && looksLikeHeading(line))) {
+        const explicit = numbered.test(line) && line.length <= 63;
+        const sentence = /[。！？；，、.!?;,][”’」』"']?$/.test(line);
+        if (!sentence && (explicit || (lines.length === 1 && chapter.blocks.length >= 3 && looksLikeHeading(line)))) {
           if (body.length) chapter.blocks.push(body.join('\n'));
           if (chapter.blocks.length) out.push(chapter);
           chapter = { title: line, blocks: [] };
