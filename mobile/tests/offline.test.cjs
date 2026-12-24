@@ -134,7 +134,7 @@ test('EPUB fragment offsets follow extracted blocks inside a wrapper after line 
   const element = (tagName, textContent, attrs = {}) => ({
     tagName, textContent, id: attrs.id, getAttribute: key => attrs[key], contains: () => false,
   });
-  const headings = ['起点', '终点'].map((title, i) => element('H1', title, { id: 'h' + i }));
+  const headings = ['起点', '终'].map((title, i) => element('H1', title, { id: 'h' + i }));
   const wrapper = {
     tagName: 'DIV', querySelector: () => headings[0], contains: () => true,
   };
@@ -163,7 +163,7 @@ test('EPUB fragment offsets follow extracted blocks inside a wrapper after line 
   const result = await BookgateExtract.extract({ name: 'test.epub', size: 1 });
   assert.deepEqual(result.chapters, [
     { title: '起点', blocks: ['A line continues.'] },
-    { title: '终点', blocks: ['最后一段。'] },
+    { title: '终', blocks: ['最后一段。'] },
   ]);
 });
 

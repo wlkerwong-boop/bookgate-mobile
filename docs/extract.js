@@ -152,8 +152,9 @@
         doc.querySelectorAll(BLOCK_SEL).forEach((el) => {
           if (el.tagName === 'DIV' && el.querySelector(BLOCK_SEL)) return;
           const t = tidy(el.textContent);
-          if (!t || t.length <= 1) return;
-          blocks.push({ text: t, elements: [el], id: el.id || el.getAttribute('name') || '', head: /^H[1-4]$/.test(el.tagName) });
+          const head = /^H[1-6]$/.test(el.tagName);
+          if (!t || (t.length === 1 && !head)) return;
+          blocks.push({ text: t, elements: [el], id: el.id || el.getAttribute('name') || '', head });
         });
         const out = [];
         for (const b of blocks) {
