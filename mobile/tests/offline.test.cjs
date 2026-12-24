@@ -121,6 +121,7 @@ test('numeric grouping, decades and decimals survive translation', () => {
   assert.deepEqual(BookgateTranslate.check([decade], period), []);
   assert.deepEqual(BookgateTranslate.check([period], decade, {}, 'zh2en'), []);
   const en = 'We counted 1,200 boxes weighing 2.5 tons.';
+  assert.deepEqual(BookgateTranslate.check([en.replace('2.5', '.5')], '我们数了1200个箱子，重0.5吨。'), []);
   const zh = '我们数了1200个箱子，重2.5吨。';
   assert.deepEqual(BookgateTranslate.check([zh], en, {}, 'zh2en'), []);
   assert.deepEqual(BookgateTranslate.check([en], zh, {}, 'en2zh'), []);

@@ -3,7 +3,7 @@
 
   const CJK = /[\u4e00-\u9fa5]/g;
   const WORD = /[A-Za-z][A-Za-z'\-]+/g;
-  const NUM = /(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?/g;
+  const NUM = /(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?|\.\d+/g;
   const ACRONYM = /\b[A-Z]{2,6}\b/g;
   const ROMAN = /^(?=[IVXLCDM])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
   const QUOTE = /["“”「」]/g;
@@ -31,7 +31,7 @@
     // The translation prompts use “20 世纪 50 年代” and “1950s” interchangeably.
     const normalized = text.replace(/(\d{1,2})\s*世纪\s*([0-9]0)\s*年代/g,
       (_, century, decade) => String((Number(century) - 1) * 100 + Number(decade)) + 's');
-    return new Set(matches(normalized, NUM).map(n => n.replaceAll(',', '')));
+    return new Set(matches(normalized, NUM).map(n => n.startsWith('.') ? '0' + n : n.replaceAll(',', '')));
   }
 
   function under10000(value) {
