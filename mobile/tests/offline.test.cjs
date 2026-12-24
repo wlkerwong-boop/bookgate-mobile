@@ -116,6 +116,9 @@ test('translation rejects changed numbers in a single paragraph in both directio
 });
 
 test('numeric grouping, decades and decimals survive translation', () => {
+  const version = 'We installed version 1.2.3 on 3 devices.';
+  assert.match(BookgateTranslate.check([version], '我们在3台设备上安装了1.2版。').join(), /数字/);
+  assert.deepEqual(BookgateTranslate.check([version], '我们在3台设备上安装了1.2.3版。'), []);
   const figure = 'We compare the results in Fig.5.';
   const reference = '我们比较图5中的结果。';
   assert.deepEqual(BookgateTranslate.check([figure], reference), []);

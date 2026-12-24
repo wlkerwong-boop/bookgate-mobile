@@ -3,7 +3,7 @@
 
   const CJK = /[\u4e00-\u9fa5]/g;
   const WORD = /[A-Za-z][A-Za-z'\-]+/g;
-  const NUM = /(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?/g;
+  const NUM = /(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)*/g;
   const ACRONYM = /\b[A-Z]{2,6}\b/g;
   const ROMAN = /^(?=[IVXLCDM])M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/;
   const QUOTE = /["“”「」]/g;
