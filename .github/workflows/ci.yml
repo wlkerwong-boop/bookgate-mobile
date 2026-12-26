@@ -32,13 +32,37 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
-      - name: Test the checkout's Android adapter with the verified v0.1.2 archive
-        shell: bash
+      - run: python3 -B -m unittest discover -s mobile/tests
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          gradle-version: '8.10.2'
+      - run: gradle -p mobile clean :app:assembleDebug
+      - name: Check shared sources in the new APK
+        run: python3 -I mobile/tests/check_apk.py mobile/app/build/outputs/apk/debug/app-debug.apk
+      - name: Enable KVM
         run: |
-          work=$(mktemp -d)
-          trap 'rm -f "$work/app.apk" "$work/shared.zip" && rmdir "$work"' EXIT
-          curl -fsSL --retry 3 -o "$work/app.apk" \
-            https://github.com/wlkerwong-boop/bookgate-mobile/releases/download/v0.1.2/bookgate-0.1.2.apk
-          echo "3ac13b4020fb339eeb49c63a5b2979decbd2975fc16e67e334ea56f1056c246d  $work/app.apk" | sha256sum -c -
-          unzip -p "$work/app.apk" assets/chaquopy/app.imy > "$work/shared.zip"
-          PYTHONPATH="$work/shared.zip" python3 -B -m unittest discover -s mobile/tests
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Import bookgate through Chaquopy on Android
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          script: gradle -p mobile :app:connectedDebugAndroidTest

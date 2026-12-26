@@ -32,8 +32,8 @@ Long books are handled with resumable, parallel processing (up to 3 lanes): paus
 
 - v0.1.2 (Dec 2026): shared reader core, resumable notes, exact-passage citations, usage ledger.
 - The Android build is debug-signed for community testing; broader real-device testing is in progress.
-- **A clean checkout cannot build a fully working Android app.** The root `bookgate/` Python package is missing. Gradle skips missing modules, so an APK may still be produced but book import will fail. The PWA runs independently.
-- [CI](.github/workflows/ci.yml) runs the [Node and Python tests](mobile/README.md). Python tests temporarily load shared modules from the SHA-256-verified v0.1.2 APK. See the [distribution options](#android-共享包分发方案) below.
+- The Android shared Python sources are vendored from the verified v0.1.2 release. See [build and test instructions](mobile/README.md).
+- [CI](.github/workflows/ci.yml) runs Node and Python tests, checks the debug APK contents and exercises Chaquopy imports on an Android emulator.
 
 ## How to use
 
@@ -77,18 +77,9 @@ APK SHA-256：`3ac13b4020fb339eeb49c63a5b2979decbd2975fc16e67e334ea56f1056c246d`
 
 ## Android 构建现状与测试
 
-**干净检出目前无法构建功能完整的 Android 应用。** 仓库根目录缺少 Python 共享包 `bookgate/`。[Gradle 同步任务](mobile/app/build.gradle)会跳过缺失的模块，即使生成了 APK，[移动端适配器](mobile/app/src/main/python/mobile_core.py)也会因无法加载共享模块而导致书籍导入失败。PWA 可独立运行。
+根目录 `bookgate/` 随 Git 提交。源码来自本仓官方 v0.1.2 APK（SHA-256 见上文），共享包内部版本为 0.5.0。构建和测试直接使用检出的源码。[构建及验证命令](mobile/README.md)
 
-[GitHub Actions](.github/workflows/ci.yml) 在 PR 和推送到 `main` 时运行 Node.js 24 与 Python 3.13 测试。Python 任务下载官方 v0.1.2 APK，核对 SHA-256 后，仅在测试进程中通过 `PYTHONPATH` 加载其中的 Python 归档，测试对象是当前检出的适配器。此步骤依赖发布附件可用，无法补齐 Android 构建所需的源码。复现命令见[移动端说明](mobile/README.md)。
-
-## Android 共享包分发方案
-
-以下两种方案均待选。成本按维护工作量比较，具体工时和托管费用未核实。
-
-| 方案 | 优点 | 缺点与维护成本 | 适用条件 |
-|---|---|---|---|
-| 将匹配版本的源码随仓库提交到 `bookgate/` | 普通克隆即有源码，可离线使用，变更能与适配器一起审查 | 仓库保留重复源码，每次升级需同步上游、记录来源版本并回归测试，副本可能逐渐分叉 | 允许再分发源码、更新较少，且希望一次检出就备齐共享包 |
-| 独立发布带版本的源码归档，构建前按固定版本和 SHA-256 校验后解压到 `bookgate/` | 多个客户端可复用同一发布物，移动端可独立选择升级时机 | 需维护打包、发布、校验和旧版本留存，首次获取依赖网络，离线构建需预先缓存 | 多端频繁共享更新，且有稳定的发布渠道和版本维护者 |
+[GitHub Actions](.github/workflows/ci.yml) 在 PR 和推送到 `main` 时运行 Node.js 24、Python 3.13 测试，构建 Android 调试包，核对 APK 内的源码，并在 Android 模拟器上通过 Chaquopy 导入共享包和读取 TXT。
 
 ## 验收说明
 
