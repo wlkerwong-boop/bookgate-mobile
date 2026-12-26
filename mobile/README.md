@@ -29,28 +29,19 @@ node mobile/tests/study-v012.cjs
 node --test mobile/tests/offline.test.cjs
 ```
 
-Python 测试需要额外的共享包 `bookgate/`。当前仓库缺少该目录，直接运行会报 `ModuleNotFoundError`。如果已在仓库根目录准备好匹配版本的共享包，运行 `python3 -B -m unittest discover -s mobile/tests`。
-
-也可使用已下载的官方 v0.1.2 APK 临时提供测试依赖。以下 Linux 命令假设 APK 在当前目录，先核对 SHA-256，再将其中的 Python 归档加入本次测试的搜索路径。测试加载仓库中的移动端适配器。
-
-```sh
-(
-  set -eu
-  echo '3ac13b4020fb339eeb49c63a5b2979decbd2975fc16e67e334ea56f1056c246d  bookgate-0.1.2.apk' | sha256sum -c -
-  work=$(mktemp -d)
-  trap 'rm -f "$work/shared.zip" && rmdir "$work"' EXIT
-  unzip -p bookgate-0.1.2.apk assets/chaquopy/app.imy > "$work/shared.zip"
-  PYTHONPATH="$work/shared.zip" python3 -B -m unittest discover -s mobile/tests
-)
-```
+使用 Python 3.13 从仓库根目录运行 `python3 -B -m unittest discover -s mobile/tests`。
 
 ## Android 本地构建
 
-需要 JDK 17、Gradle 8.10.2、Android SDK Platform 35、Build Tools 35、Python 3.13，以及仓库根目录下与发布版本匹配的 `bookgate/` 源码。具体模块见 [Gradle 配置](app/build.gradle) 中的 `sharedPythonModules`。构建任务会跳过缺失的文件，缺包时即使能生成 APK，运行时导入书籍也会失败。上面的临时测试路径只对 Python 测试生效。
+使用 JDK 17、Gradle 8.10.2、Android SDK Platform 35、Build Tools 35 和 Python 3.13。设置 ANDROID_HOME 并将工具加入 PATH。首次构建需要联网下载依赖。
 
-准备好依赖后，从仓库根目录构建。安装到设备还需 adb 和兼容的签名。
+根目录 `bookgate/` 的 14 个 Python 文件取自[本仓 v0.1.2 APK](https://github.com/wlkerwong-boop/bookgate-mobile/releases/download/v0.1.2/bookgate-0.1.2.apk) 内 `assets/chaquopy/app.imy` 的同名目录，内部版本 0.5.0。Git 提交锁定源码。更新时先按[首页](../README.md)核对对应发布物的 SHA-256，再同步源码、版本记录和 [Gradle 模块清单](app/build.gradle)，运行下列检查。缺少任一必需文件时构建失败。
+
+从仓库根目录构建并逐文件对比 APK 中的共享包和移动端适配器。
 
 ```sh
-gradle -p mobile :app:assembleDebug
-adb install -r mobile/app/build/outputs/apk/debug/app-debug.apk
+gradle -p mobile clean :app:assembleDebug
+python3 -I mobile/tests/check_apk.py mobile/app/build/outputs/apk/debug/app-debug.apk
 ```
+
+启动兼容的模拟器（CI 使用 API 30 x86_64）或连接测试设备后运行 `gradle -p mobile :app:connectedDebugAndroidTest`。仪器测试用 AndroidPlatform 初始化 Python，导入共享包、延迟加载模块和 mobile_core，调用 reader_import 并检查 TXT 正文。
